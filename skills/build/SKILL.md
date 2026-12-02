@@ -52,17 +52,12 @@ the last four optionally with `--auto`.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
-`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
-[Redirect](../../references/plugin-redirect.md) before any read, write or command:
-
-- `ck-code:build`, no argument, or `--auto` when the request carried it (ck-code's own `--auto`
-  runs its next epic unattended) — a `T-NN`, `--waves`, `--quick` or `--full` is lite only, dropped (ck-code takes `--quick` with a story path alone)
-
-Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
-`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
+[redirect](../../references/plugin-redirect.md) (its `build` row) before any read, write or
+command. Otherwise it is lite's: a `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` is [moved into `_ck-code-lite/`](../../references/layout.md)
 first. Then continue.
 
 ## PHASE 1: TASK SELECTION
@@ -340,8 +335,6 @@ that command as the next step.
 
 ## RULES
 
-- **Never run in a full ck-code project** — Phase 0 hands it to the `/ck-code:*`
-  counterpart, once; a skill reached by a ck-code redirect BLOCKs instead of bouncing back.
 - **Never edit or create an implementation file before a test run has been observed
   failing.** No test runner → stop and ask; never assume the exception. The one carve-out is
   a QUICK value change that no test asserts, noted in the plan.
@@ -357,29 +350,20 @@ that command as the next step.
   recorded ACCEPT AS-IS.
 - **Never wait on a suite, a build or a lint while there is other work** — start it, move on, act on
   its notification ([qa-lane.md](../../references/qa-lane.md)).
-- **Never skip the manual-test gate**, and never split its two questions into two calls.
-- **Never proceed past an `ISSUES` answer without re-running QA.**
-- **Never ask more than one clarify round**, never more than 4 questions, and never ask
-  which branch — Phase 2.2 decides it.
-- **Never build on `main`, `master`, `develop`, or `release/*`.**
 - **Never create or enter a git worktree for a single task.** Isolation is only ever cut by
   the PARALLEL MODE orchestrator, for a wave of ≥ 2.
-- **Never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`** — every read and write is a `ck-lite` call, whose
-  cost is the same at any plan size and which keeps the row and meta line in step.
 - **Never run a test, build or lint command outside `ck-lite-qa`**, and never pipe one into
   `tail`/`grep` — the log already holds the output; a second run to slice it is pure waste.
 - **Never run the suite or the build in this context** — the background run does, once, scoped by
   `ck-lite-affected`. The area backstop runs at the wave's merge and at ship.
 - **Never write code beyond the acceptance criteria.** Anything extra is a new task.
-- **Never search the codebase or research a technology in the main agent** — the
-  `ck-code-lite:context-scout` and `ck-code-lite:researcher` sub-agents (haiku, low effort)
-  do it and return a compact brief.
-- **Never look up a technology `## Stack` already lists, and never install a version from
-  memory** — the bullets are the cache; only a new dependency costs a lookup
+- **Never research a technology in the main agent** (`ck-code-lite:researcher` does), **never look up one `## Stack`
+  already lists, and never install a version from memory** — the bullets are the cache; only a new dependency costs a lookup
   ([stack-research.md](../../references/stack-research.md)).
 - **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.**
 - **Never write a literal visual value a linked design defines a token for, and never build a
   component a cached card covers without reading the card** — the design is the spec.
 - **Never call `DesignSync` or `Artifact` here** except through `/ck-code-lite:design` after the user pasted a
   URL — UI builds from the committed cache.
-- **Never commit or push here** — that is `/ck-code-lite:ship`.
+- **Never commit or push here** — that is `/ck-code-lite:ship`. The one exception is the plugin
+  guard pair, which `ck-lite-bootstrap commit` commits alone on the task branch (Phase 2.2).

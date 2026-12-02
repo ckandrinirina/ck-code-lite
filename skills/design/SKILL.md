@@ -49,20 +49,12 @@ This skill never branches, commits, or creates a worktree, and never reads or ed
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md _ck-code-lite/docs/design-system 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md _ck-code-lite/docs/design-system 2>/dev/null | grep . || echo none`
 
-A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
-`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
-[Redirect](../../references/plugin-redirect.md) before any read, write or command:
-
-- `replicate <source>` → `ck-code:design replicate <source>`
-- a uuid, claude.ai/design, claude.ai artifact or figma.com URL → `ck-code:design ds <url>`
-- `preview` → `ck-code:design ds preview`; `figma [idea]` → `ck-code:spec <idea>` (it offers Figma)
-- `link`, or empty with `_ck-code-lite/docs/design-system` listed → `ck-code:design ds`
-- anything else → `ck-code:spec <text or path>` (it writes the Claude Design brief)
-
-Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
-`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
+[redirect](../../references/plugin-redirect.md) (its `design` row) before any read, write or
+command. Otherwise it is lite's: a `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` is [moved into `_ck-code-lite/`](../../references/layout.md)
 first. Then continue.
 
 ## PHASE 1: STATE

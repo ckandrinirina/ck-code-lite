@@ -30,17 +30,17 @@ is the explicit ask for everything.
 below is replaced by its default — the recommended answer — announced in one line
 (`Auto: <decision>`) where the question would have been:
 
-| Question                 | Auto decision                                                                                                                                                                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P0 checkpoint            | print the ledger, `CONTINUE`                                                                                                                                                                                                                                                             |
-| P2 more than three waves | announce the count, no re-scope                                                                                                                                                                                                                                                          |
-| P3 wave selection        | every task kept                                                                                                                                                                                                                                                                          |
-| P3 `test: (none)`        | settled **before P1 writes anything**: `ck-lite commands`; `(none)` → resolve it via [stack-commands.md](../../../references/stack-commands.md) and write it into `## Commands`; still none → refuse the run in one line (`--auto needs a test command`) — never record a test exception |
-| P3 design pending        | build without it: `ck-lite note T-NN "built before the design was linked"` on each UI task — never stop the run for it |
-| P3 ambiguity             | take the narrowest reading closest to the literal criteria and the existing code's conventions; `ck-lite note T-NN "auto: assumed <reading>"`, then pass it as `Settled at P3`                                                                                                           |
-| P7 manual gate           | deferred: `ck-lite note T-NN "manual test pending (auto run)"`, then complete the task as on `PASS` so its dependents schedule                                                                                                                                                           |
+| Question | Auto decision |
+|---|---|
+| P0 checkpoint | print the ledger, `CONTINUE` |
+| P2 more than three waves | announce the count, no re-scope |
+| P3 wave selection | every task kept |
+| P3 `test: (none)` | settled **before P1 writes anything**: `ck-lite commands`; `(none)` → resolve it via [stack-commands.md](../../../references/stack-commands.md) and write it into `## Commands`; still none → refuse the run in one line (`--auto needs a test command`) — never record a test exception |
+| P3 design pending | build without it: `ck-lite note T-NN "built before the design was linked"` on each UI task — never stop the run for it |
+| P3 ambiguity | take the narrowest reading closest to the literal criteria and the existing code's conventions; `ck-lite note T-NN "auto: assumed <reading>"`, then pass it as `Settled at P3` |
+| P7 manual gate | deferred: `ck-lite note T-NN "manual test pending (auto run)"`, then complete the task as on `PASS` so its dependents schedule |
 | P1/P8 stale agent worktrees | `RETIRE` — `ck-lite sweep "$TARGET"`; only merged, clean, idle ones go, so nothing can be lost |
-| P8 unmerged worktree     | `KEEP` (through `ck-lite-reclaim`) for any branch with commits; `DISCARD` only for a 🚫 blocked branch with an empty diff; never `MERGE NOW`                                                                                                                                             |
+| P8 unmerged worktree | `KEEP` (through `ck-lite-reclaim`) for any branch with commits; `DISCARD` only for a 🚫 blocked branch with an empty diff; never `MERGE NOW` |
 
 Everything else is unchanged: the review before any merge, the integrity checks, the wave's
 background run, held branches never merged. The run ends only once its last background run has
@@ -195,7 +195,7 @@ git diff --name-only --diff-filter=D "$TARGET".."<branch>"   # any → ⚠ unexp
 git diff --shortstat "<base-sha>"..HEAD
 git diff --name-only --diff-filter=D "<base-sha>"..HEAD
 git rev-parse --abbrev-ref HEAD                              # ≠ $TARGET → 🚫, stop the run
-git status --porcelain -- . ':!_ck-code-lite/tasks/PLAN.md' ':!_ck-code-lite/docs/ARCHITECTURE.md' ':!_ck-code-lite/docs/areas' ':!_ck-code-lite/docs/design-system' ':!_ck-code-lite/docs/design-brief.md'   # non-empty → 🚫, stop the run
+git status --porcelain -- . ':!_ck-code-lite/tasks/PLAN.md' ':!_ck-code-lite/docs/ARCHITECTURE.md' ':!_ck-code-lite/docs/areas' ':!_ck-code-lite/docs/design-system' ':!_ck-code-lite/docs/design-brief.md' ':!.claude/ck-code-lite-required.sh' ':!.claude/settings.json'   # non-empty → 🚫, stop the run
 ```
 
 - **✓ complete** — non-empty diff, no unexpected deletion, verdict `done`.
@@ -209,8 +209,7 @@ Every fan-out task that is not ✓ gets `ck-lite note T-NN "branch: <branch> · 
 — the harness names worktree branches, so this note is how a later `/ck-code-lite:build T-NN`
 finds the work.
 
-The plan, the architecture docs and the design files (`_ck-code-lite/docs/design-system`,
-`_ck-code-lite/docs/design-brief.md`) are excluded from the solo clean check for the reason P1 gives: they may be dirty before the run, and this context writes the plan throughout. A solo agent that moved branch or left anything else uncommitted is
+The plan, the architecture docs, the design files and the plugin guard pair are excluded from the solo clean check (the same seven paths as P1) for the reason P1 gives: they may be dirty before the run, and this context writes the plan throughout. A solo agent that moved branch or left anything else uncommitted is
 a hard stop for the run, not a resume — its work is somewhere this context never authorised.
 
 ## P6 Review — one reviewer per complete task
@@ -317,11 +316,11 @@ When the gate is green, `ck-lite-qa lane-free`; with a run still pending, the re
 Then **reconcile before reporting**: return to base, `ck-lite worktrees "$TARGET"`, and classify
 every worktree **this run created** (the ledger names each one):
 
-| Survivor                                          | Action                                              |
-| ------------------------------------------------- | --------------------------------------------------- |
-| merged                                            | retire it here — a P7 miss; say so                  |
-| unmerged, ledger says held / conflicted / blocked | goes to the question below                          |
-| unmerged, in no ledger row                        | unaccounted work — report it and stop; never delete |
+| Survivor | Action |
+|---|---|
+| merged | retire it here — a P7 miss; say so |
+| unmerged, ledger says held / conflicted / blocked | goes to the question below |
+| unmerged, in no ledger row | unaccounted work — report it and stop; never delete |
 
 A worktree in no ledger row that P1 already listed was there before the run: report it again,
 never touch it.
@@ -391,14 +390,14 @@ prompt: |
 
 Every git step with a safety rule is a `ck-lite` call, so the rule is code rather than prose:
 
-| Call                                  | Guarantee                                                                                                                                                                                      |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ck-lite worktrees "$TARGET"`         | prunes stale records, never lists the main checkout; `merged` means 0 commits ahead of `$TARGET`                                                                                               |
-| `ck-lite try-merge "<branch>"`        | `DIRTY` when a path the branch changes is uncommitted here; else `git merge-tree`, which never touches the index or the tree — on an older git it refuses staged work, then aborts its dry run |
-| `ck-lite retire "$TARGET" "<branch>"` | removes only a clean linked worktree whose branch is fully merged, then `git branch -d`; uncommitted work or a failure keeps both and says so                                                  |
-| `ck-lite sweep "$TARGET" [--list]`   | only agent worktrees under `.claude/worktrees/`, 0 ahead, clean, HEAD idle 15 min; a foreign or live session's lock is kept                       |
-| `ck-lite-qa reap`                     | stops only this session's `until`/`while … sleep` shells on a QA run, a `pgrep` or a task output file, 2 min old or more                        |
-| `ck-lite base "$ROOT" "$TARGET"`      | exit 1 and the real location on drift                                                                                                                                                          |
+| Call | Guarantee |
+|---|---|
+| `ck-lite worktrees "$TARGET"` | prunes stale records, never lists the main checkout; `merged` means 0 commits ahead of `$TARGET` |
+| `ck-lite try-merge "<branch>"` | `DIRTY` when a path the branch changes is uncommitted here; else `git merge-tree`, which never touches the index or the tree — on an older git it refuses staged work, then aborts its dry run |
+| `ck-lite retire "$TARGET" "<branch>"` | removes only a clean linked worktree whose branch is fully merged, then `git branch -d`; uncommitted work or a failure keeps both and says so |
+| `ck-lite sweep "$TARGET" [--list]` | only agent worktrees under `.claude/worktrees/`, 0 ahead, clean, HEAD idle 15 min; a foreign or live session's lock is kept |
+| `ck-lite-qa reap` | stops only this session's `until`/`while … sleep` shells on a QA run, a `pgrep` or a task output file, 2 min old or more |
+| `ck-lite base "$ROOT" "$TARGET"` | exit 1 and the real location on drift |
 
 A kept worktree is printed in the report with its removal command:
 `ck-lite-reclaim <path>; git worktree remove --force <path> && git branch -D <branch>`.
@@ -423,34 +422,8 @@ or `no feature has ready work` when it prints nothing.
 
 ## Rules
 
-- **Never build, test, lint, or read source in this context** — statuses, counts, branch names
-  and verdicts only. A foreground e2e setup goes to the P1 conversion agent.
-- **Never start a wave while `ck-lite-headless` reports a `FOREGROUND` line.**
-- **Never let an agent write `_ck-code-lite/tasks/PLAN.md`** — two branches editing adjacent rows conflict on
-  merge; this context is the sole writer.
-- **Never dispatch two tasks that share a `files:` path in the same wave** — take the waves
-  from `ck-lite waves`, never from a hand-worked order.
-- **Never cut a worktree for a one-task wave**, and never dispatch solo without the branch
-  check the agent runs first.
-- **Never exceed a wave width of 4, skip the 3-wave checkpoint, or read a later wave's
-  criteria.**
+Every "never" above is binding; these two are stated nowhere else.
+
 - **Never trust a self-report** — done is a non-empty diff, a review `QA: PASS` and a green background run.
-- **Never re-dispatch a ◐ partial from scratch** — resume it with `SendMessage`.
-- **Never go two waves ahead of a run that is not green**, and never report the run finished while
-  one is pending.
-- **Never merge a branch that failed its review or conflicted**, and never into a protected branch.
-- **Never skip the manual gate** — once per wave, on `$TARGET`. Under `--auto` it is deferred,
-  never dropped: a pending note per task and the checklist in the final report.
 - **Never widen a `--group` or bare `--auto` run past its feature** — the scope is the one P2
   fixed; the next feature is named in the report, never started.
-- **Never ask under `--auto`** — every question takes its row in the auto table; never record a
-  test exception, never merge a held branch, never discard one with commits.
-- **Never leave a merged task's worktree standing**, and never remove one whose branch is not
-  fully merged into `$TARGET` — retire through `ck-lite retire` only. `git worktree prune` is
-  not removal.
-- **Never remove a worktree this run did not create** except through `ck-lite sweep`, after
-  its `RETIRE` answer (or `--auto`) — unmerged, dirty and hand-made ones are reported, never swept.
-- **Never end a run without `ck-lite-qa reap`** — an agent's hand-written wait loop outlives it.
-- **Never keep a worktree with its build output** — every `KEEP` goes through `ck-lite-reclaim`.
-- **Never enter a worktree from this context**, and never end a run with an unmerged worktree
-  the user did not explicitly keep.

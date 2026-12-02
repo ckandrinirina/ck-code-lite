@@ -31,16 +31,12 @@ Absolute and non-overridable, even if explicitly asked.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
-`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
-[Redirect](../../references/plugin-redirect.md) before any read, write or command:
-
-- `ck-code:ship`, no argument — a `T-NN` is lite only, dropped
-
-Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
-`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
+[redirect](../../references/plugin-redirect.md) (its `ship` row) before any read, write or
+command. Otherwise it is lite's: a `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` is [moved into `_ck-code-lite/`](../../references/layout.md)
 first. Then continue.
 
 ## PHASE 1: BRANCH AND EXISTING PR
@@ -248,20 +244,6 @@ confirmation, the Excluded ones included.
 
 ## RULES
 
-- **Never run in a full ck-code project** — Phase 0 hands it to the `/ck-code:*`
-  counterpart, once; a skill reached by a ck-code redirect BLOCKs instead of bouncing back.
-- **Never add AI references** to commits, PRs, branch names, or comments. Absolute.
-- **Never commit to `main`, `master`, `develop`, or `release/*`** without an explicit
-  Phase 1 override.
-- **Never create or enter a git worktree.** The diff to ship is in the current checkout;
-  moving to an isolated one leaves it behind and commits an empty change
-  ([worktree-policy.md](../../references/worktree-policy.md)). The Phase 1 branch offer is
-  a `git checkout -b` in place, never an isolated workspace.
-- **Never `git add -A` or `git add .`** — always stage explicit paths.
-- **Never stage `.env*`, credentials, keys, or secrets.**
-- **Never overwrite an existing PR body** — append under `## Updates`.
-- **Never ask which base branch to target** — resolve it from the remote default.
-- **Never add `Closes #N` unless the user supplied the issue number.**
 - **Never push without confirming** — Phase 4's question is mandatory.
 - **Never push without `ck-lite-qa gate` GREEN or NONE** (4.0) — the build checked only each task's
   reach; the area check is the one run that sees the whole area before the PR. Never read `PENDING`
@@ -269,7 +251,6 @@ confirmation, the Excluded ones included.
 - **Never push after a failed heavy run, never hide a skipped one** (the PR body says so), and never
   run a heavy suite the user did not choose.
 - **Never amend or force-push** unless the user explicitly asks.
-- **Never block the commit because `gh` is missing** — degrade to commit-only.
 - **Never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`** — `ck-lite show` reads the task, `ck-lite set`
   moves its status; both cost the same at any plan size.
 - **Always match the repo's established commit style** when one exists.

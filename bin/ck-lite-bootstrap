@@ -154,21 +154,65 @@ cmd_check() {
   echo "guard: v$had, wired and committed"
 }
 
+# True when .claude/settings.json differs from its committed form (or from nothing, when new)
+# by the guard's own keys alone. The user's other edits to it are never ours to commit.
+settings_only_guard() {
+  command -v python3 >/dev/null 2>&1 || return 1
+  local head=""
+  git -C "$ROOT" cat-file -e "HEAD:$SETTINGS_REL" 2>/dev/null && head="$(git -C "$ROOT" show "HEAD:$SETTINGS_REL" 2>/dev/null)"
+  HEAD_JSON="$head" SETTINGS="$SETTINGS" python3 -I - <<'PY'
+import json, os, sys
+try:
+    new = json.load(open(os.environ['SETTINGS'], encoding='utf-8'))
+    old = json.loads(os.environ['HEAD_JSON']) if os.environ['HEAD_JSON'].strip() else {}
+except Exception:
+    sys.exit(1)
+if not isinstance(new, dict) or not isinstance(old, dict):
+    sys.exit(1)
+def sub(d, k):
+    return d.get(k) if isinstance(d.get(k), dict) else {}
+ep, mk = sub(new, 'enabledPlugins'), sub(new, 'extraKnownMarketplaces')
+if 'ck-code-lite@ck-marketplace' not in sub(old, 'enabledPlugins'): ep.pop('ck-code-lite@ck-marketplace', None)
+if 'ck-marketplace' not in sub(old, 'extraKnownMarketplaces'): mk.pop('ck-marketplace', None)
+hooks = sub(new, 'hooks')
+starts = hooks.get('SessionStart') if isinstance(hooks.get('SessionStart'), list) else []
+oldstarts = sub(old, 'hooks').get('SessionStart') or []
+guard = lambda e: 'ck-code-lite-required.sh' in json.dumps(e)
+if not any(guard(e) for e in oldstarts):
+    starts = [e for e in starts if not guard(e)]
+for key, val in (('enabledPlugins', ep), ('extraKnownMarketplaces', mk)):
+    if val or key in old: new[key] = val
+    else: new.pop(key, None)
+if starts or 'SessionStart' in sub(old, 'hooks'): hooks['SessionStart'] = starts
+else: hooks.pop('SessionStart', None)
+if hooks or 'hooks' in old: new['hooks'] = hooks
+else: new.pop('hooks', None)
+sys.exit(0 if new == old else 1)
+PY
+}
+
 # A build that starts on an uncommitted guard would carry it as unchecked code into every gate,
-# and the clean checks would stop on it: the build commits it first, on its own branch.
+# and the clean checks would stop on it: the build commits it first, on its own branch. The
+# settings file is committed only when its diff is the guard's keys; the user's own edits to it
+# stay uncommitted, and the build says so.
 cmd_commit() {
-  local br paths=""
+  local br paths="" kept=""
   [ -n "$(git -C "$ROOT" status --porcelain -- "$GUARD_REL" "$SETTINGS_REL" 2>/dev/null)" ] || return 0
   br="$(git -C "$ROOT" branch --show-current)"
   case "$br" in
     main|master|develop|release/*|'') echo "guard: not committed — $br is a trunk branch; the build commits it on its own branch" >&2; return 1 ;;
   esac
-  [ -e "$ROOT/$GUARD_REL" ] && paths="$GUARD_REL"
-  [ -e "$ROOT/$SETTINGS_REL" ] && paths="$paths $SETTINGS_REL"
-  # shellcheck disable=SC2086
-  git -C "$ROOT" add -- $paths && git -C "$ROOT" commit -q -m "chore: require ck-code-lite in this project" -- $paths \
-    || { echo "guard: commit failed" >&2; return 1; }
-  echo "guard: committed on $br — $GUARD_REL, $SETTINGS_REL"
+  [ -n "$(git -C "$ROOT" status --porcelain -- "$GUARD_REL" 2>/dev/null)" ] && [ -e "$ROOT/$GUARD_REL" ] && paths="$GUARD_REL"
+  if [ -n "$(git -C "$ROOT" status --porcelain -- "$SETTINGS_REL" 2>/dev/null)" ] && [ -e "$ROOT/$SETTINGS_REL" ]; then
+    if settings_only_guard; then paths="$paths $SETTINGS_REL"; else kept="$SETTINGS_REL"; fi
+  fi
+  if [ -n "$paths" ]; then
+    # shellcheck disable=SC2086
+    git -C "$ROOT" add -- $paths && git -C "$ROOT" commit -q -m "chore: require ck-code-lite in this project" -- $paths \
+      || { echo "guard: commit failed" >&2; return 1; }
+    echo "guard: committed on $br —$(printf ' %s,' $paths | sed 's/,$//')"
+  fi
+  [ -z "$kept" ] || echo "guard: $kept has changes of your own beside the guard's keys — left uncommitted; commit it yourself"
 }
 
 case "${1:-}" in

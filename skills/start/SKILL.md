@@ -10,10 +10,10 @@ allowed-tools: Bash(git status*) Bash(git ls-files*) Bash(git rev-parse*) Bash(m
 
 Produces the only two files this workflow needs: `_ck-code-lite/docs/ARCHITECTURE.md` (stack,
 structure, decisions, commands) and `_ck-code-lite/tasks/PLAN.md` (a flat list of small tasks with
-acceptance criteria). One pass, one question round, no subagents.
+acceptance criteria). One pass, one question round, no subagent but the one researcher.
 
 This skill writes two files in the checkout it was invoked from. It never branches, never
-dispatches, and **never creates or enters a git worktree** — see
+dispatches (the researcher apart), and **never creates or enters a git worktree** — see
 [worktree-policy.md](../../references/worktree-policy.md).
 
 Format contract: [plan-format.md](../../references/plan-format.md) — every plan read and
@@ -38,18 +38,12 @@ Output filtering (optional): [rtk.md](../../references/rtk.md).
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
-`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
-[Redirect](../../references/plugin-redirect.md) before any read, write or command:
-
-- free text → `ck-code:plan --quick "<text>"`
-- a spec path → `ck-code:plan <path>`
-- empty → `ck-code:guide` (it names the next step)
-
-Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
-`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
+[redirect](../../references/plugin-redirect.md) (its `start` row) before any read, write or
+command. Otherwise it is lite's: a `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` is [moved into `_ck-code-lite/`](../../references/layout.md)
 first. Then continue.
 
 ## PHASE 1: MODE DETECT
@@ -310,21 +304,13 @@ small project is noise. Never a block — the user decides when to graduate.
 
 ## RULES
 
-- **Never research a technology in the main agent** — one `ck-code-lite:researcher` dispatch
-  (haiku, low effort) answers every idiom question and returns sourced findings.
-- **Never run in a full ck-code project** — Phase 0 hands it to the `/ck-code:*`
-  counterpart, once; a skill reached by a ck-code redirect BLOCKs instead of bouncing back.
+- **Never research a technology in the main agent, and never dispatch any other subagent** — one
+  `ck-code-lite:researcher` dispatch (haiku, low effort) answers every idiom question and returns sourced
+  findings; anything else costs more than the five reads it would save, and the clarify round needs
+  this context resident.
 - **Never `Write` over an existing `_ck-code-lite/docs/ARCHITECTURE.md`** — always `Edit` — and never
   `Read`, `Write` or `Edit` `_ck-code-lite/tasks/PLAN.md`: `ck-lite init|add` are its only writers. This makes
   every re-run safe.
-- **Never dispatch a subagent.** This skill is one pass; a dispatch costs more than the
-  five reads it would save, and the clarify round needs that context resident.
-- **Never create or enter a git worktree, and never create or switch a branch.** No
-  `git worktree add`, no `EnterWorktree`, no isolation offered by any general worktree
-  convention. Writing two files in the current checkout has nothing to isolate from, and a
-  worktree here strands both artifacts on a branch the next `build` run never reads
-  ([worktree-policy.md](../../references/worktree-policy.md)).
-- **Never ask more than one round of questions**, and never more than 4 questions in it.
 - **Never skip the design-first question** (Phase 3.1) for a project with a visual surface and
   an `undecided` design state, and **never ask it again** once the state is `pending`, `linked`
   or `declined`.
@@ -332,7 +318,6 @@ small project is noise. Never a block — the user decides when to graduate.
 - **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.** No epics, no per-task files,
   no index, no archive. If the project needs that structure, it has outgrown lite — install `ck-code`
   and run `/ck-code:migrate`, which converts this plan and architecture doc in place.
-- **Never renumber or reorder existing tasks.** New IDs continue from the highest present.
 - **Never write a task larger than M.** Split it.
 - **Never write an acceptance criterion a test cannot assert.**
 - **Never plan a backend task before the surface that exercises it** (Phase 5) — the app

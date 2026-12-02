@@ -56,7 +56,7 @@ field() { awk -F'\t' -v n="$1" -v k="$2" '$1 == n { print $k; exit }' "$W/suites
 known() { [ -n "$(field "$1" 1)" ] || die "no suite named $1 in .ck-heavy-tests"; }
 
 # "suite<TAB>file" for every heavy file, first matching suite wins.
-git ls-files --cached --others --exclude-standard | sort -u | awk -v S="$W/suites" '
+git -c core.quotepath=false ls-files --cached --others --exclude-standard | sort -u | awk -v S="$W/suites" '
   function rx(g,   r, i, c) { r = "^"
     for (i = 1; i <= length(g); i++) { c = substr(g, i, 1)
       if (substr(g, i, 3) == "**/") { r = r "(.*/)?"; i += 2 }
@@ -81,7 +81,7 @@ base_sha() {  # revision or `auto` → commit sha
 }
 
 changed() {  # base → heavy files added or changed since it
-  { git diff --name-only --no-renames "$1" -- 2>/dev/null; git ls-files --others --exclude-standard; } |
+  { git -c core.quotepath=false diff --name-only --no-renames "$1" -- 2>/dev/null; git -c core.quotepath=false ls-files --others --exclude-standard; } |
     sort -u | awk -F'\t' 'NR == FNR { h[$2] = 1; next } ($0 in h)' "$W/map" -
 }
 
@@ -105,12 +105,19 @@ marked() {  # id… → heavy files marked with one
 linked() { local b="$1"; shift; { changed "$b"; marked "$@"; } | sort -u; }
 
 affected() {
-  local b="$1" a; shift
+  # the sibling tracer: ck-affected.sh beside ck-heavy, ck-lite-affected beside ck-lite-heavy
+  local b="$1" a="" c out; shift
+  for c in "$HERE/ck-affected.sh" "$HERE/ck-lite-affected"; do [ -f "$c" ] && { a="$c"; break; }; done
   { linked "$b" "$@"
-    for a in "$HERE/ck-affected.sh" "$HERE/ck-lite-affected"; do
-      [ -f "$a" ] && { bash "$a" "$b" --heavy --tests 2>/dev/null; break; }
-    done; } | sort -u
+    if [ -z "$a" ]; then
+      echo "ck-lite-heavy: WARN — the affected-tests tracer is not beside this script; affected = linked only" >&2
+    elif out="$(bash "$a" "$b" --heavy --tests 2>"$W/aff.err")"; then
+      [ -z "$out" ] || printf '%s\n' "$out"
+    else
+      echo "ck-lite-heavy: WARN — the affected-tests trace failed ($(head -n 1 "$W/aff.err" 2>/dev/null)); affected = linked only" >&2
+    fi; } | sort -u
 }
+
 
 of_suite() { awk -F'\t' -v n="$1" 'NR == FNR { if ($1 == n) h[$2] = 1; next } ($0 in h)' "$W/map" -; }
 
@@ -146,7 +153,7 @@ case "$CMD" in
   detect)
     if [ "$DECLARED" = yes ]; then echo "ck-lite-heavy: OK — .ck-heavy-tests is declared"; exit 0; fi
     : >"$W/cand"
-    git ls-files --cached --others --exclude-standard | grep -E '(^|/)package\.json$' |
+    git -c core.quotepath=false ls-files --cached --others --exclude-standard | grep -E '(^|/)package\.json$' |
       grep -vE '(^|/)node_modules/' | while IFS= read -r f; do
         [ -f "$f" ] || continue
         # One script a line, minified files included.
@@ -156,7 +163,7 @@ case "$CMD" in
           sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' |
           while IFS= read -r l; do printf 'CANDIDATE %s script %s\n' "$f" "$l"; done
       done >>"$W/cand"
-    git ls-files --cached --others --exclude-standard |
+    git -c core.quotepath=false ls-files --cached --others --exclude-standard |
       grep -E '(^|/)(playwright|cypress)\.config\.[cm]?[jt]s$|(^|/)(vitest|jest)[.-](config[.-])?(e2e|integration|db)[^/]*$|(^|/)jest-e2e\.json$' |
       grep -vE '(^|/)node_modules/' | while IFS= read -r f; do
         [ -f "$f" ] || continue

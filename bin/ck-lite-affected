@@ -87,11 +87,11 @@ if SHA="$(git rev-parse -q --verify "$BASE^{commit}" 2>/dev/null)"; then BASE="$
 else full "base $BASE not found"; BASE=HEAD; fi
 
 # ---- inputs -------------------------------------------------------------------------------
-git ls-files --cached --others --exclude-standard | sort -u >"$W/all"
+git -c core.quotepath=false ls-files --cached --others --exclude-standard | sort -u >"$W/all"
 # Deleted paths (and the old name of a rename) count: their importers now break, so a
 # delete-only change is never NONE. --no-renames lists both sides of a rename.
-{ git diff --name-only --no-renames "$BASE" -- 2>/dev/null
-  git ls-files --others --exclude-standard; } | sort -u >"$W/changed"
+{ git -c core.quotepath=false diff --name-only --no-renames "$BASE" -- 2>/dev/null
+  git -c core.quotepath=false ls-files --others --exclude-standard; } | sort -u >"$W/changed"
 
 : >"$W/heavy"
 if [ -f .ck-heavy-tests ]; then
@@ -158,7 +158,7 @@ is_test() {  # a file a runner executes as a test
 
 is_doc() {
   case "$1" in
-    *.md | *.mdx | *.markdown | docs/* | tasks/* | _ck-code-lite/* | _ck-code/* | .github/* | .claude/* | .vscode/* | .idea/* | \
+    *.md | *.mdx | *.markdown | _ck-code-lite/* | _ck-code/* | .github/* | .claude/* | .vscode/* | .idea/* | \
     .ck-heavy-tests | LICENSE* | */LICENSE* | .env.example | */.env.example | .env.sample | */.env.sample | .gitignore | */.gitignore | .gitattributes | .editorconfig | CODEOWNERS) return 0 ;;
   esac
   return 1

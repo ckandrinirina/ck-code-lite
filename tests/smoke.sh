@@ -194,12 +194,22 @@ eq  "migrate: the take-over is committed" "_ck-code-lite/docs/ARCHITECTURE.md|_c
 fresh untracked; rm -rf _ck-code-lite; git commit -q --allow-empty -m init; mkdir tasks; CK_LITE_PLAN=tasks/PLAN.md ck-lite init U >/dev/null
 has "migrate --commit: an untracked plan is committed too" "DONE" "$(ck-lite migrate --commit 2>&1)"
 eq  "migrate --commit: nothing left untracked" "" "$(git status --porcelain)"
-fresh clash; mkdir -p tasks _ck-code-lite/tasks; : >tasks/PLAN.md; : >_ck-code-lite/tasks/PLAN.md
+fresh clash; mkdir -p tasks _ck-code-lite/tasks; printf "# PLAN — X\n\n| ID | Title | Status | Size | Needs |\n|---|---|---|---|---|\n" >tasks/PLAN.md; : >_ck-code-lite/tasks/PLAN.md
 out="$(ck-lite migrate)"; rc=$?
 has "migrate: a taken target is a CONFLICT" "CONFLICT tasks/PLAN.md" "$out"
 eq  "migrate: a CONFLICT exits 1 and moves nothing" "1 PLAN.md" "$rc $(ls tasks)"
+fresh ownplan; rm -rf _ck-code-lite; git commit -q --allow-empty -m init; mkdir -p tasks docs/areas; echo "Our roadmap, in prose." >tasks/PLAN.md; echo "# arch" >docs/ARCHITECTURE.md
+has "migrate: a hand-written tasks/PLAN.md and its docs/ stay" "CURRENT" "$(ck-lite migrate)"
+eq  "old layout: a hand-written tasks/PLAN.md is no old lite plan" "" "$(ck-lite init Z 2>&1 | grep -c 'old layout' | sed 's/^0$//')"
 fresh ckc; mkdir -p tasks; : >tasks/VERSION.md; : >tasks/PLAN.md
 has "migrate: a ck-code project is left to ck-code" "CKCODE" "$(ck-lite migrate)"
+fresh plain; rm -rf _ck-code-lite; git commit -q --allow-empty -m init; mkdir -p docs/areas; echo "# Our architecture (arc42)" >docs/ARCHITECTURE.md; echo own >docs/areas/team.md
+has "migrate: a hand-written docs/ARCHITECTURE.md with no old plan stays" "CURRENT" "$(ck-lite migrate)"
+mkdir -p .ck-oneshot; CK_LITE_PLAN=.ck-oneshot/PLAN.md ck-lite init Shot >/dev/null; echo "# A" >.ck-oneshot/ARCHITECTURE.md
+out="$(ck-lite migrate --check)"
+lacks "migrate: a stopped one-shot run beside hand-written docs is no CONFLICT" "CONFLICT" "$out"
+lacks "migrate: the project's own docs/ARCHITECTURE.md is not moved" "MOVE docs/ARCHITECTURE.md" "$out"
+has "migrate: the run's own files are moved" "MOVE .ck-oneshot/ARCHITECTURE.md" "$out"
 
 # ---- context / areas ----------------------------------------------------------------
 echo "=== context ==="
@@ -231,6 +241,14 @@ has "context: a listed doc that is missing is flagged" "missing" "$(ck-lite cont
 has "context: no files lists the areas" "none matched" "$(ck-lite context T-03)"
 eq  "commands: the ## Commands lines" "test: pnpm run test|test-one: pnpm run test -- {files}|build: (none)" "$(ck-lite commands | paste -sd'|' -)"
 has "stats: areas counted" "areas 2" "$(ck-lite stats)"
+mkdir -p src
+ck-lite add >/dev/null <<EOF2
+$(task T-04 "Glob" S — "s*")
+EOF2
+sed -i.bak 's#| src/auth/ |#| src |#' _ck-code-lite/docs/ARCHITECTURE.md; rm -f _ck-code-lite/docs/ARCHITECTURE.md.bak
+echo "# auth area" >_ck-code-lite/docs/areas/auth.md
+lacks "context: a files: entry with * is never a glob over the tree" "# auth area" "$(ck-lite context T-04)"
+sed -i.bak 's#| src |#| src/auth/ |#' _ck-code-lite/docs/ARCHITECTURE.md; rm -f _ck-code-lite/docs/ARCHITECTURE.md.bak
 out="$(cd /tmp && CK_LITE_PLAN="$P/_ck-code-lite/tasks/PLAN.md" CK_LITE_ARCH="$P/_ck-code-lite/docs/ARCHITECTURE.md" ck-lite context T-01)"
 has "context: env paths from another directory find the area doc" "# billing area" "$out"
 out="$(cd /tmp && ck-lite --root "$P" context T-01)"
@@ -851,6 +869,21 @@ mkdir -p "$GB/sym/.claude" && : > "$GB/victim" && ln -s "$GB/victim" "$GB/sym/.c
 (cd "$GB/sym" && ck-lite-bootstrap install >/dev/null 2>&1); SYM_RC=$?
 eq  "bootstrap: refuses a symlinked guard path" "1" "$SYM_RC"
 eq  "bootstrap: never writes through the symlink" "" "$(cat "$GB/victim")"
+GB2="$GB/own"; mkdir -p "$GB2/_ck-code-lite/tasks" "$GB2/.claude"; git -C "$GB2" init -q; : > "$GB2/_ck-code-lite/tasks/PLAN.md"
+printf '{"permissions":{"allow":["Bash(ls)"]}}\n' > "$GB2/.claude/settings.json"
+git -C "$GB2" add -A; git -C "$GB2" -c user.email=s@s -c user.name=s commit -q -m base; git -C "$GB2" checkout -q -b task/T-01-y
+(cd "$GB2" && ck-lite-bootstrap install --quiet >/dev/null 2>&1)
+python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["env"]={"MINE":"1"}; json.dump(d,open(p,"w"),indent=2)' "$GB2/.claude/settings.json" 2>/dev/null
+BO="$(cd "$GB2" && GIT_AUTHOR_NAME=s GIT_AUTHOR_EMAIL=s@s GIT_COMMITTER_NAME=s GIT_COMMITTER_EMAIL=s@s ck-lite-bootstrap commit 2>&1)"
+has "bootstrap commit: says the user's own settings edit stays" "left uncommitted" "$BO"
+eq  "bootstrap commit: only the guard file is committed beside the user's edit" ".claude/ck-code-lite-required.sh" "$(git -C "$GB2" show --name-only --format= HEAD | paste -sd'|' -)"
+eq  "bootstrap commit: the user's settings edit is still uncommitted" " M .claude/settings.json" "$(git -C "$GB2" status --porcelain -- .claude/settings.json)"
+GB3="$GB/guardonly"; mkdir -p "$GB3/_ck-code-lite/tasks" "$GB3/.claude"; git -C "$GB3" init -q; : > "$GB3/_ck-code-lite/tasks/PLAN.md"
+printf '{"permissions":{"allow":["Bash(ls)"]}}\n' > "$GB3/.claude/settings.json"
+git -C "$GB3" add -A; git -C "$GB3" -c user.email=s@s -c user.name=s commit -q -m base; git -C "$GB3" checkout -q -b task/T-01-z
+(cd "$GB3" && ck-lite-bootstrap install --quiet >/dev/null 2>&1)
+(cd "$GB3" && GIT_AUTHOR_NAME=s GIT_AUTHOR_EMAIL=s@s GIT_COMMITTER_NAME=s GIT_COMMITTER_EMAIL=s@s ck-lite-bootstrap commit >/dev/null 2>&1)
+eq  "bootstrap commit: a settings diff of the guard's keys alone is committed" ".claude/ck-code-lite-required.sh|.claude/settings.json" "$(git -C "$GB3" show --name-only --format= HEAD | sort | paste -sd'|' -)"
 rm -rf "$GB"
 
 echo

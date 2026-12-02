@@ -27,6 +27,7 @@ HERE="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)"
 ROOT="${CK_REPORT_ROOT:-$(dirname -- "$HERE")}"
 MANIFEST="$ROOT/.claude-plugin/plugin.json"
 TMP="${TMPDIR:-/tmp}"; TMP="${TMP%/}"
+: "${HOME:=$(cd ~ 2>/dev/null && pwd || echo /)}"   # set -u: a hook may run with HOME unset
 # hook state lives in a private per-user directory, never in a shared /tmp a peer could plant in
 STORE="${XDG_CACHE_HOME:-$HOME/.cache}/ck-report"
 DRAFTS="${CK_REPORT_DRAFTS:-$HOME/.claude/ck-reports}"

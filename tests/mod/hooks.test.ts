@@ -69,6 +69,28 @@ test("a shell cd into a subfolder keeps the guard on the project root, and only 
   expect(JSON.stringify(other)).toContain("written");
 });
 
+test("a monorepo sub-package with its own docs/ and tasks/ does not hide the project root", async ($, on) => {
+  project(on, [...LITE, "/p/pkg/a/docs", "/p/pkg/a/tasks"], "/p/pkg/a");
+  on("tool.call", () => ({ result: "written" }));
+  const r = await $.tool.call({
+    tool: "Write",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
+    content: "x",
+  });
+  expect(JSON.stringify(r)).toContain("ck-lite");
+});
+
+test("a plain repository with its own docs/ARCHITECTURE.md is not a lite project", async ($, on) => {
+  project(on, ["/p/.git", "/p/_ck-code-lite", "/p/docs/ARCHITECTURE.md"]);
+  on("tool.call", () => ({ result: "written" }));
+  const r = await $.tool.call({
+    tool: "Write",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
+    content: "x",
+  });
+  expect(JSON.stringify(r)).toContain("written");
+});
+
 test("a /lite- command whose ck-lite cannot run answers instead of throwing", async ($, on) => {
   project(on, LITE);
   on("process.run", () => {

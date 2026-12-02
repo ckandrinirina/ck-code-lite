@@ -76,11 +76,15 @@ EOF
 cleanup() { rm_tmps; [ -z "$LOCKED" ] || rm -f "$PLAN.lock"; }
 trap cleanup EXIT
 die() { echo "ck-lite: ERROR — $*" >&2; exit 2; }
-# A plan still at the pre-folder path (tasks/PLAN.md) is never read in place: it moves first.
+# A plan file is lite's when it has lite's table header or a task meta line (plan-format.md);
+# any other tasks/PLAN.md is the project's own.
+is_lite_plan() { [ -f "$1" ] && grep -Eq '^\| ID \| Title \| Status \||^T-[0-9]+ · status: ' "$1"; }
+# A lite plan still at the pre-folder path (tasks/PLAN.md) is never read in place: it moves first.
 old_layout() {
   [ -z "${CK_LITE_PLAN:-}" ] || return 0
   local t; t="$(git rev-parse --show-toplevel 2>/dev/null)" || t=.
-  [ ! -f "$t/tasks/PLAN.md" ] || [ -f "$t/tasks/VERSION.md" ] || die "tasks/PLAN.md is the old layout — run /ck-code-lite:start (it moves it), or ck-lite migrate --commit"
+  is_lite_plan "$t/tasks/PLAN.md" || return 0
+  [ -f "$t/tasks/VERSION.md" ] || [ -f "$t/_ck-code/tasks/VERSION.md" ] || die "tasks/PLAN.md is the old layout — run /ck-code-lite:start (it moves it), or ck-lite migrate --commit"
 }
 need_plan() { [ -f "$PLAN" ] || { old_layout; die "no $PLAN — run /ck-code-lite:start first"; }; }
 # T-NN, two digits at least, never over-padded (T-05, T-100 — not T-005).
@@ -241,11 +245,13 @@ cmd_context() {
       printf '%s\n' "$areas" | while IFS="$(printf '\t')" read -r _area doc prefixes; do
         hit=0
         oldifs="$IFS"; IFS=','
+        set -f   # a files: entry with * or ? is a name, never a glob over the working tree
         for f in $files; do f="${f# }"; f="${f% }"
           for p in $prefixes; do [ -n "$p" ] || continue
             case "$f" in "$p"*) hit=1 ;; esac
           done
         done
+        set +f
         IFS="$oldifs"
         [ "$hit" = 1 ] || continue
         # relative to _ck-code-lite/ (docs/areas/x.md, as a moved project's table reads) or to
@@ -786,12 +792,19 @@ cmd_migrate() {
   local R=_ck-code-lite pairs="" n=0 bad=0 src dst seen=" " shot="" olds=""
   pair() { [ -e "$1" ] || return 0; pairs="$pairs$1	$2
 "; }
-  pair tasks/PLAN.md "$R/tasks/PLAN.md"
-  pair docs/ARCHITECTURE.md "$R/docs/ARCHITECTURE.md"
-  pair docs/areas "$R/docs/areas"
-  pair docs/design-system "$R/docs/design-system"
-  pair docs/replica "$R/docs/replica"
-  pair docs/design-brief.md "$R/docs/design-brief.md"
+  local own=""; ! is_lite_plan tasks/PLAN.md || own=yes
+  [ -z "$own" ] || pair tasks/PLAN.md "$R/tasks/PLAN.md"
+  # docs/ belongs to the project: its files move only beside an old lite plan, or when the
+  # architecture doc is recognisably lite's (the template's Commands, Folder structure and
+  # Areas sections) - never a hand-written docs/ARCHITECTURE.md of a plain repository.
+  if [ -n "$own" ] || { [ -f docs/ARCHITECTURE.md ] && grep -q '^## Commands' docs/ARCHITECTURE.md \
+      && grep -q '^## Folder structure' docs/ARCHITECTURE.md && grep -q '^## Areas' docs/ARCHITECTURE.md; }; then
+    pair docs/ARCHITECTURE.md "$R/docs/ARCHITECTURE.md"
+    pair docs/areas "$R/docs/areas"
+    pair docs/design-system "$R/docs/design-system"
+    pair docs/replica "$R/docs/replica"
+    pair docs/design-brief.md "$R/docs/design-brief.md"
+  fi
   if [ -f .ck-oneshot/PLAN.md ] && [ "$(cat .ck-oneshot/mode 2>/dev/null || echo shot)" = shot ]; then
     [ -f .ck-oneshot/ARCHITECTURE.md ] || { echo "migrate: ONESHOT — .ck-oneshot/ has no ARCHITECTURE.md yet; resume the run (/ck-oneshot:shot) first"; return 1; }
     CK_LITE_PLAN=.ck-oneshot/PLAN.md CK_LITE_ARCH=.ck-oneshot/ARCHITECTURE.md "$self" check >/dev/null \

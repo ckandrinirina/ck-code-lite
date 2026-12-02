@@ -31,7 +31,7 @@ T-01 · status: todo · size: S · needs: — · group: count · files: src/coun
 
 | Field | Rule |
 |---|---|
-| ID | `T-NN`, zero-padded, assigned in creation order. Never reused, never renumbered. |
+| ID | `T-NN`, zero-padded, assigned in creation order. Never reused once built, never renumbered (a dropped mistaken task, if it was the highest ID, is the one exception — see Appending). |
 | Title | Plain language, describes the outcome a user gets. No file paths, no class names. |
 | Status | Exactly one of `todo`, `doing`, `done`, `blocked`. Nothing else parses. |
 | Size | Exactly `S` or `M`. Anything larger is split into two tasks before it is written. |

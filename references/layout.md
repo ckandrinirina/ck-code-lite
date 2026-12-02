@@ -21,6 +21,9 @@ a dot: ripgrep, Grep and Glob skip dot-folders, and a builder searching the repo
 
 - **Older lite layout** — `tasks/PLAN.md`, `docs/ARCHITECTURE.md`, `docs/areas/`,
   `docs/design-system/`, `docs/replica/`, `docs/design-brief.md` (ck-code-lite before 1.28.0).
+  The `docs/` files move only beside an old `tasks/PLAN.md`, or when the architecture doc is
+  recognisably lite's (Commands, Folder structure and Areas sections); a hand-written
+  `docs/ARCHITECTURE.md` of a plain repository stays where it is.
 - **A one-shot run** — `.ck-oneshot/PLAN.md` from `/ck-oneshot:shot` that never reached its
   hand-over (a run that stopped). A finished shot hands over into `_ck-code-lite/` itself.
   An issue run (`.ck-oneshot/mode` reads `issues`) is never taken over.

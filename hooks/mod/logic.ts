@@ -8,6 +8,7 @@
 // (version-gate.md, plugin-redirect.md): a stamped project is ck-code's; a lite plan stays
 // lite's even beside an unstamped _ck-code/docs/architecture/ (half-migrated); a bare
 // _ck-code-lite/docs/ARCHITECTURE.md is lite's only when no _ck-code/docs/architecture/ sits beside it.
+// architectureDir is _ck-code/docs/architecture only — never a plain docs/architecture (ADR, arc42).
 export function isLiteLayout(has: {
   stamp: boolean;
   plan: boolean;
