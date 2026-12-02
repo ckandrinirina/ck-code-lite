@@ -12,8 +12,8 @@ scripted, so a run's cost tracks the work in front of it, not the age of the pro
 
 | Skill | Use it when | Produces |
 |---|---|---|
-| `/ck-code-lite:start` | A project needs its plan — new idea, existing codebase, or more tasks | `docs/ARCHITECTURE.md`, `tasks/PLAN.md` |
-| `/ck-code-lite:design` | A project with a UI should be designed first, in Claude Design or Figma — or you have a claude.ai/design, claude.ai/artifact or figma.com URL to link — or you want to see the linked design (`preview`), or an existing app replicated (`replicate <source>`) | `docs/design-brief.md`, `docs/design-system/`, `docs/replica/` |
+| `/ck-code-lite:start` | A project needs its plan — new idea, existing codebase, or more tasks | `_ck-code-lite/docs/ARCHITECTURE.md`, `_ck-code-lite/tasks/PLAN.md` |
+| `/ck-code-lite:design` | A project with a UI should be designed first, in Claude Design or Figma — or you have a claude.ai/design, claude.ai/artifact or figma.com URL to link — or you want to see the linked design (`preview`), or an existing app replicated (`replicate <source>`) | `_ck-code-lite/docs/design-brief.md`, `_ck-code-lite/docs/design-system/`, `_ck-code-lite/docs/replica/` |
 | `/ck-code-lite:build` | Implementing one task end to end — or several at once, in waves | Code, tests, tasks marked `done` |
 | `/ck-code-lite:ship` | Committing finished work | A conventional commit, an area test check before the push, and a PR |
 | `/ck-code-lite:report` | ck-code-lite itself did something wrong — or its hook spotted a crash in one of its scripts | A scrubbed GitHub issue on this repo (or a comment on the existing one), filed after your one yes |
@@ -24,6 +24,16 @@ scripted, so a run's cost tracks the work in front of it, not the age of the pro
 /ck-code-lite:build
 /ck-code-lite:ship
 ```
+
+### One folder: `_ck-code-lite/`
+
+Everything ck-code-lite writes lives under `_ck-code-lite/` (`tasks/PLAN.md`,
+`docs/ARCHITECTURE.md`, `docs/areas/`, the design cache), so it never collides with your own
+`docs/` or `tasks/`. The underscore keeps it visible to search, unlike a dot-folder. A project
+from before 1.28.0, or a `/ck-oneshot:shot` run that stopped before its hand-over, is moved in
+by the first lite command after one question: `git mv`, so history follows, and one commit
+(`ck-lite migrate --check` shows what would move). Moving on to the full workflow later?
+`/ck-code:migrate` takes a lite or one-shot project over.
 
 ### Releases that follow the project's own process
 
@@ -51,7 +61,7 @@ project skips that debugging.
 A project with a UI is offered a design-first step before anything is built — once, in
 `start`'s single question round. Say yes and Claude describes the product back to you, asks
 only what the design depends on (brand, platform, dark mode), and writes
-`docs/design-brief.md`: a complete prompt for [claude.ai/design](https://claude.ai/design),
+`_ck-code-lite/docs/design-brief.md`: a complete prompt for [claude.ai/design](https://claude.ai/design),
 with real screens, real content, every empty, loading and error state, and output conventions
 that make the result machine-readable. The brief is copied to your clipboard.
 
@@ -63,7 +73,7 @@ that make the result machine-readable. The brief is copied to your clipboard.
 /ck-code-lite:build                                  # UI tasks port the cached components exactly
 ```
 
-Linking caches the whole design system under `docs/design-system/` — foundations as tokens,
+Linking caches the whole design system under `_ck-code-lite/docs/design-system/` — foundations as tokens,
 every component and screen card verbatim — so builds never touch the network. The first UI
 task writes the token file; every UI task maps each screen and component to its card, then
 ports markup, element order, class names, text and every CSS value exactly — no value rounded to
@@ -116,7 +126,7 @@ Point `design` at software you want copied and it captures it, then writes a spe
 
 Android (adb) and iOS Simulator apps are snapped screen by screen as you navigate; a source
 tree or plain screenshots work too. `ck-lite-replicate` needs only Node ≥ 22 and an installed
-Chrome — no npm install. The result is `docs/replica/<slug>/REPLICA.md`: every screen with its
+Chrome — no npm install. The result is `_ck-code-lite/docs/replica/<slug>/REPLICA.md`: every screen with its
 reference screenshots, flows, the captured tokens, components, data and the states it could not
 see. Someone else's product is replicated as **reference only** — layout, flows and the token
 system, never its logo, name, imagery or copy. `start` turns each screen into a task, and a UI
@@ -156,7 +166,7 @@ merge it there and then.
 
 A waves run also stays bounded: at most four tasks per wave, acceptance criteria read one
 wave at a time, each finished task collapsed to a single ledger row, and a checkpoint every
-three waves offering to stop. Stopping costs nothing — status lives in `tasks/PLAN.md`, so
+three waves offering to stop. Stopping costs nothing — status lives in `_ck-code-lite/tasks/PLAN.md`, so
 `--waves` resumes from it in a fresh context. The four guarantees below hold in a parallel
 run exactly as they do in a single one.
 
@@ -242,8 +252,8 @@ change selects only the tests that really reach it.
 
 ### Every prompt goes through the workflow
 
-You do not have to type the slash command. In an adopted project (one with `tasks/PLAN.md`
-or `docs/ARCHITECTURE.md`) the mod's `prompt.submit` hook ([below](#the-mod)) injects
+You do not have to type the slash command. In an adopted project (one with `_ck-code-lite/tasks/PLAN.md`
+or `_ck-code-lite/docs/ARCHITECTURE.md`) the mod's `prompt.submit` hook ([below](#the-mod)) injects
 [`references/prompt-routing.md`](references/prompt-routing.md) — a three-line intent → skill
 table — as context for each free-text prompt, so "implement T-03" runs `build`, "the parser
 crashes on empty input" runs `start` to add the task and then `build`, and "ship it" runs
@@ -259,9 +269,9 @@ ck-code-lite ships a small **mod**, an in-process hooks module (`hooks/mod/regis
 Claude Code ≥ 2.1.287). Apart from the cost guard below, it acts only in a lite project and
 calls `ck-lite`, the script the skills call, so nothing in it is load-bearing: under `--bare`, `--safe-mode` or an older
 Claude Code every skill still works. A lite project follows the skills' own rule: no
-`tasks/VERSION.md` stamp, and `tasks/PLAN.md` (even beside an unstamped `docs/architecture/`)
-or a `docs/ARCHITECTURE.md` with no `docs/architecture/` beside it — read from the nearest
-folder up holding `tasks/` or `docs/`, so a `cd` into a subfolder keeps it.
+`_ck-code/tasks/VERSION.md` stamp, and `_ck-code-lite/tasks/PLAN.md` (even beside an unstamped `_ck-code/docs/architecture/`)
+or a `_ck-code-lite/docs/ARCHITECTURE.md` with no `_ck-code/docs/architecture/` beside it — read from the nearest
+folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` into a subfolder keeps it.
 
 - **Band above the prompt** — `◆ ck-lite ▰▰▰▰▱▱▱▱▱▱ 4/7 57% 2 open · 1 ready`, then
   `▸ T-05 Count words → /ck-code-lite:build T-05`, with **Use** (fills the prompt, never sends
@@ -291,7 +301,7 @@ folder up holding `tasks/` or `docs/`, so a `cd` into a subfolder keeps it.
   turns it off.
 - **Commands with no model turn** — `/lite-status` (`ck-lite open`), `/lite-waves [T-NN…]`
   (the wave plan) and `/lite-check` (validates the plan) print at once, even mid-turn.
-- **The plan is written only through `ck-lite`** — a `Write` or `Edit` of `tasks/PLAN.md` is
+- **The plan is written only through `ck-lite`** — a `Write` or `Edit` of `_ck-code-lite/tasks/PLAN.md` is
   refused with the `ck-lite` command to use ([plan-format.md](references/plan-format.md)), or,
   for a `CORRUPT` task no `ck-lite` write repairs, a request that you fix the named lines.
 - **No AI attribution** — the engine's commit and PR attribution text is dropped, as `ship`
@@ -314,8 +324,8 @@ runs both.
 
 ### Plugin redirect
 
-`start`, `design`, `build`, `ship` and `release` never run in a full ck-code project (`tasks/VERSION.md`,
-or `docs/architecture/` with no `tasks/PLAN.md`). Before reading or writing anything they run
+`start`, `design`, `build`, `ship` and `release` never run in a full ck-code project (`_ck-code/tasks/VERSION.md`,
+or `_ck-code/docs/architecture/` with no `_ck-code-lite/tasks/PLAN.md`). Before reading or writing anything they run
 the ck-code counterpart for you — `build` → `/ck-code:build`, `ship` → `/ck-code:ship`,
 `start "<text>"` → `/ck-code:plan --quick`, `design <url>` → `/ck-code:design ds <url>` — so a
 mistyped command never writes a second plan beside the stories. ck-code does the same in the
@@ -341,17 +351,17 @@ and cannot be skipped:
 
 ## The files
 
-`docs/ARCHITECTURE.md` — stack, folder structure, decisions with their reasons, and a
+`_ck-code-lite/docs/ARCHITECTURE.md` — stack, folder structure, decisions with their reasons, and a
 `## Commands` block holding the project's real test/build/lint commands. `build` reads it
 every run and passes those commands to QA. Each `## Stack` line holds a version `start` looked
 up in the package registry (never from model memory), its verified date, and a few current
 best-practice bullets from context7. That makes it a cache: `build` codes to those bullets
 without fetching anything, looks up only a dependency a task adds, and `start` refreshes a
 line once it is 90 days old. Past 150 lines, `start` moves the largest area out
-into `docs/areas/<area>.md` and lists it under `## Areas`; from then on a task reads the core
+into `_ck-code-lite/docs/areas/<area>.md` and lists it under `## Areas`; from then on a task reads the core
 plus only the area docs its files touch.
 
-`tasks/PLAN.md` — one table plus one section per task:
+`_ck-code-lite/tasks/PLAN.md` — one table plus one section per task:
 
 ```markdown
 | ID | Title | Status | Size | Needs |
@@ -464,9 +474,9 @@ Nothing is stranded — install `ck-code` and run this inside the project:
 /ck-code:migrate
 ```
 
-It turns `tasks/PLAN.md` into epics and stories (proposing a grouping you confirm first,
-seeded by your areas) and splits `docs/ARCHITECTURE.md` and `docs/areas/` into
-`docs/architecture/`. Statuses, acceptance criteria
+It turns `_ck-code-lite/tasks/PLAN.md` into epics and stories (proposing a grouping you confirm first,
+seeded by your areas) and splits `_ck-code-lite/docs/ARCHITECTURE.md` and `_ck-code-lite/docs/areas/` into
+`_ck-code/docs/architecture/`. Statuses, acceptance criteria
 and ticked boxes carry over, so finished work stays finished. The lite files are marked
 superseded rather than deleted, the whole conversion lands in one revertable commit, and
 you are offered the `enabledPlugins` swap at the end. There is no path back — decide with
