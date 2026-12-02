@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-02
+
+A stabilization major: every finding of a five-auditor review, verified and fixed, plus a token diet. The plan format and the `_ck-code-lite/` layout are unchanged.
+
+### Breaking
+- A plain `docs/architecture/` (an ADR or arc42 folder) no longer marks a ck-code project, and a root `docs/ARCHITECTURE.md` is no longer a lite marker on its own: only `_ck-code/…`, a stamp or a real lite plan count.
+- `ck-lite migrate` moves `tasks/PLAN.md` and the `docs/` files only when the plan is really lite's (or the architecture doc has lite's sections); a hand-written `docs/ARCHITECTURE.md` stays where it is.
+
+### Fixed
+- **QA**: a project's own `tasks/` or `docs/` code ran no tests and kept a stale PASS at the ship gate; non-ASCII file names were dropped from affected and heavy tests; a hyphenated label failed in `start`; label `test` cut the front off `test_e2e`; `CK_LITE_QA_WAIT=3s` disabled the wait cap; a crashing tracer is reported by `ck-lite-heavy`.
+- `ck-lite context` no longer globs a `files:` entry like `src/[id]/page.tsx`; `ck-lite-bootstrap commit` never commits the user's own unrelated `.claude/settings.json` edits; the mod finds the real project root from a monorepo package with its own `docs/` or `tasks/`.
+- Rule contradictions: start may dispatch its researcher; build's guard commit is the one commit it makes; parallel P5 excludes the same paths as P1; task IDs are never reused once built.
+
+### Changed (tokens)
+- parallel-mode.md 31.7 → 26.7 KB (compacted tables, rules kept once); the Phase 0 guard prose is one pointer per skill with the redirect table in `plugin-redirect.md`; tdd-cycle.md drops the CPU-queue paragraph builders never act on.
+
 ## [1.28.0] — 2026-12-02
 
 ### Changed
