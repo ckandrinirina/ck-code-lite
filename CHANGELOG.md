@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.0] — 2026-12-02
+
+### Changed
+- **One folder: `_ck-code-lite/`.** The plan, the architecture doc, the area docs, the design cache, the brief and the replica packs now live under `_ck-code-lite/` (`_ck-code-lite/tasks/PLAN.md`, `_ck-code-lite/docs/ARCHITECTURE.md`, …), so they never collide with the project's own `docs/` or `tasks/`. The underscore, unlike a dot, keeps it visible to search. `docs/RELEASE.md` and the root dotfiles stay where tools read them.
+
+### Added
+- **ck-lite migrate** `[--check|--commit]`: moves a project from before 1.28.0, or a `/ck-oneshot:shot` run that stopped before its hand-over (never an issue run), into `_ck-code-lite/`. Tracked files move with `git mv`, so history follows. Every target is checked before anything moves, and the commit holds only the moved paths. `ck-lite` refuses to read a plan at the old path and names the move.
+- **start, design, build, ship**: Phase 0 finds an old-layout or one-shot project, shows what would move, asks once, then runs `ck-lite migrate --commit` and refreshes the plugin guard (guard version 2 also fires on an old-layout plan). Under `--auto`, an old lite layout moves without the question; a one-shot run still asks. New contract: `references/layout.md`.
+- **ck-lite context**: an `## Areas` row resolves relative to `_ck-code-lite/` (`docs/areas/x.md`, as a moved table reads) or to the repository top (`_ck-code-lite/docs/areas/x.md`).
+- The skills' plugin guards and the mod read every marker at its new path or its pre-1.28.0 one, so the ck-code ↔ lite redirect stays disjoint during the move.
+
 ## [1.27.3] — 2026-11-27
 
 ### Fixed
