@@ -22,7 +22,7 @@ its later turns. You read it in a cheap throwaway context and return only the ve
 
 ## Inputs
 
-The caller supplies all of these. You never open `tasks/PLAN.md` to find them.
+The caller supplies all of these. You never open `_ck-code-lite/tasks/PLAN.md` to find them.
 
 - The task ID, and its acceptance criteria — as a `Criteria:` line to run
   (`ck-lite --root <root> criteria T-NN`), or as literal text
@@ -30,7 +30,7 @@ The caller supplies all of these. You never open `tasks/PLAN.md` to find them.
 - The directory to read in, and the base to diff against (`git diff <base>`, or the working copy)
 - Optionally `exception: <reason>` — the user recorded that this task has no automated test
 - Optionally `heavy: <file> — PASS` — the task's own run of a heavy spec
-- Optionally `design: <path to docs/design-system/index.md> — <Design fidelity lines | none>` — a UI task with a linked Claude Design
+- Optionally `design: <path to _ck-code-lite/docs/design-system/index.md> — <Design fidelity lines | none>` — a UI task with a linked Claude Design
 - Optionally `replica: S-NN — <Fidelity line | none>` — a task citing a replicated screen
 
 If the criteria are missing, say so and stop. Do not go looking.
@@ -83,7 +83,7 @@ accepted — the verdict is `PASS` when the code meets them.
 
 - Never run a test, build, lint or typecheck command, and never wait for one or write a wait loop.
 - Never modify production code, and never write, edit or delete a test.
-- Never edit `tasks/PLAN.md` or anything under `docs/` — you read state, you never mutate it.
+- Never edit `_ck-code-lite/tasks/PLAN.md` or anything under `_ck-code-lite/docs/` — you read state, you never mutate it.
 - Never commit or push.
 - Never fail a task because a `.ck-heavy-tests` file did not run — `ship` asks for it ([`heavy-tests.md`](../references/heavy-tests.md)). A criterion only such a spec covers is `PASS` on its assertions, cited, when the caller reports the task's own run of that file.
 - A test that opens a window in front of the user is a FAIL, cited at its launch line ([`background-tests.md`](../references/background-tests.md)).

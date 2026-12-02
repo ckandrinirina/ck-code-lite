@@ -1,6 +1,6 @@
 ---
 name: start
-description: Use when a project needs its ck-code-lite artifacts — creating docs/ARCHITECTURE.md and tasks/PLAN.md for a new idea, adopting an existing codebase into the workflow, or adding new tasks to an existing plan. Argument is an optional feature description or spec-file path.
+description: Use when a project needs its ck-code-lite artifacts — creating _ck-code-lite/docs/ARCHITECTURE.md and _ck-code-lite/tasks/PLAN.md for a new idea, adopting an existing codebase into the workflow, or adding new tasks to an existing plan. Argument is an optional feature description or spec-file path.
 argument-hint: "[feature description | path/to/spec.md]"
 effort: medium
 allowed-tools: Bash(git status*) Bash(git ls-files*) Bash(git rev-parse*) Bash(mkdir*) Bash(ls*) Bash(head*) Bash(node -e*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill
@@ -8,8 +8,8 @@ allowed-tools: Bash(git status*) Bash(git ls-files*) Bash(git rev-parse*) Bash(m
 
 # Start — Architecture and Plan in One Pass
 
-Produces the only two files this workflow needs: `docs/ARCHITECTURE.md` (stack,
-structure, decisions, commands) and `tasks/PLAN.md` (a flat list of small tasks with
+Produces the only two files this workflow needs: `_ck-code-lite/docs/ARCHITECTURE.md` (stack,
+structure, decisions, commands) and `_ck-code-lite/tasks/PLAN.md` (a flat list of small tasks with
 acceptance criteria). One pass, one question round, no subagents.
 
 This skill writes two files in the checkout it was invoked from. It never branches, never
@@ -17,7 +17,7 @@ dispatches, and **never creates or enters a git worktree** — see
 [worktree-policy.md](../../references/worktree-policy.md).
 
 Format contract: [plan-format.md](../../references/plan-format.md) — every plan read and
-write is a `ck-lite` call; this skill never `Read`s or `Edit`s `tasks/PLAN.md`.
+write is a `ck-lite` call; this skill never `Read`s or `Edit`s `_ck-code-lite/tasks/PLAN.md`.
 Command resolution: [stack-commands.md](../../references/stack-commands.md).
 Versions and idioms: [stack-research.md](../../references/stack-research.md).
 Design state and the design-first offer: [design-system.md](../../references/design-system.md).
@@ -27,42 +27,44 @@ Output filtering (optional): [rtk.md](../../references/rtk.md).
 
 `$ARGUMENTS` is an optional feature description or a path to a spec file.
 
-- **A path that exists** — read it as the source of requirements. A `docs/replica/<slug>/REPLICA.md`
+- **A path that exists** — read it as the source of requirements. A `_ck-code-lite/docs/replica/<slug>/REPLICA.md`
   is planned screen by screen ([replicate.md § Planning from a replica](../../references/replicate.md#planning-from-a-replica)):
   every `S-NN` gets a task whose criteria cite it, the first UI task materializes its `## Tokens`,
-  its `## Gaps` seed the question round, and `docs/ARCHITECTURE.md` gets its `- Replica:` line.
+  its `## Gaps` seed the question round, and `_ck-code-lite/docs/ARCHITECTURE.md` gets its `- Replica:` line.
 - **Free text** — treat it as the requirement itself.
-- **Empty** — `docs/design-brief.md` exists → it is the requirement (the user described the
+- **Empty** — `_ck-code-lite/docs/design-brief.md` exists → it is the requirement (the user described the
   project in `/ck-code-lite:design` first). Otherwise ask for the goal in Phase 3, or in
   EXTEND mode list what is already planned and ask what to add.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d tasks/VERSION.md docs/architecture tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — `tasks/VERSION.md` listed, or `docs/architecture` listed without
-`tasks/PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
+A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
+`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
 [Redirect](../../references/plugin-redirect.md) before any read, write or command:
 
 - free text → `ck-code:plan --quick "<text>"`
 - a spec path → `ck-code:plan <path>`
 - empty → `ck-code:guide` (it names the next step)
 
-Anything else → continue.
+Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+first. Then continue.
 
 ## PHASE 1: MODE DETECT
 
 ```bash
-ls docs/ARCHITECTURE.md tasks/PLAN.md 2>/dev/null
-ls -d docs/design-system docs/design-brief.md 2>/dev/null; grep -h 'Claude Design:' docs/ARCHITECTURE.md 2>/dev/null
+ls _ck-code-lite/docs/ARCHITECTURE.md _ck-code-lite/tasks/PLAN.md 2>/dev/null
+ls -d _ck-code-lite/docs/design-system _ck-code-lite/docs/design-brief.md 2>/dev/null; grep -h 'Claude Design:' _ck-code-lite/docs/ARCHITECTURE.md 2>/dev/null
 ls package.json Cargo.toml pyproject.toml setup.py requirements.txt go.mod Gemfile composer.json CMakeLists.txt 2>/dev/null
 ```
 
 | Condition | Mode |
 |---|---|
 | Both exist | **EXTEND** — append tasks to the existing plan |
-| `tasks/PLAN.md` only | **EXTEND** — but Phase 2 runs the ADOPT survey too and Phase 4 writes `docs/ARCHITECTURE.md` from the template, since `build` cannot run without it |
-| `docs/ARCHITECTURE.md` only | **EXTEND** — the doc is `Edit`ed, never rewritten; Phase 5 starts the plan with `ck-lite init` |
+| `_ck-code-lite/tasks/PLAN.md` only | **EXTEND** — but Phase 2 runs the ADOPT survey too and Phase 4 writes `_ck-code-lite/docs/ARCHITECTURE.md` from the template, since `build` cannot run without it |
+| `_ck-code-lite/docs/ARCHITECTURE.md` only | **EXTEND** — the doc is `Edit`ed, never rewritten; Phase 5 starts the plan with `ck-lite init` |
 | No artifacts, a manifest or tracked source exists | **ADOPT** — describe what is already there, then plan forward |
 | Neither | **NEW** — greenfield |
 
@@ -72,8 +74,8 @@ Announce the mode in one line, e.g. `Mode: ADOPT — package.json found, no plan
 
 Scope depends on the mode. **Hard cap: 5 file reads in this phase.**
 
-**NEW** — read the spec file if `$ARGUMENTS` was a path, else `docs/design-brief.md` when it
-exists, plus `docs/design-system/index.md` when linked. Nothing else exists to read.
+**NEW** — read the spec file if `$ARGUMENTS` was a path, else `_ck-code-lite/docs/design-brief.md` when it
+exists, plus `_ck-code-lite/docs/design-system/index.md` when linked. Nothing else exists to read.
 
 **ADOPT** — a bounded survey, no more:
 
@@ -86,9 +88,9 @@ the picture (`tsconfig.json`, `pyproject.toml`, a framework config). Stop at fiv
 even if curiosity says otherwise — the goal is an accurate `## Stack` and `## Commands`,
 not a full understanding of the codebase.
 
-**EXTEND** — read `docs/ARCHITECTURE.md` (the core only — an area doc is read when a new
+**EXTEND** — read `_ck-code-lite/docs/ARCHITECTURE.md` (the core only — an area doc is read when a new
 task will work in that area; with no doc yet, run the ADOPT survey above instead), then, when
-`tasks/PLAN.md` exists:
+`_ck-code-lite/tasks/PLAN.md` exists:
 
 ```bash
 ck-lite open
@@ -126,7 +128,7 @@ candidates:
 
 Never ask:
 
-- Anything the manifest, lockfile, `README.md`, or an existing `docs/ARCHITECTURE.md`
+- Anything the manifest, lockfile, `README.md`, or an existing `_ck-code-lite/docs/ARCHITECTURE.md`
   already answers
 - For confirmation of something already stated in `$ARGUMENTS`
 - Preference questions with an obvious default — pick the default and say so
@@ -157,7 +159,7 @@ other two).
 
 ## PHASE 4: WRITE ARCHITECTURE
 
-**NEW / ADOPT** — write `docs/ARCHITECTURE.md` from
+**NEW / ADOPT** — write `_ck-code-lite/docs/ARCHITECTURE.md` from
 [architecture-template.md](references/architecture-template.md), with `## Commands`
 filled from the Phase 2 resolution.
 
@@ -176,7 +178,7 @@ carries the one-line `## Design` section after `## Conventions`, per
 `linked`. `Design first` and `I already have one` write nothing here — `/ck-code-lite:design`
 sets the line in Phase 6.
 
-**EXTEND** — targeted `Edit` of the affected sections only (with no `docs/ARCHITECTURE.md` yet,
+**EXTEND** — targeted `Edit` of the affected sections only (with no `_ck-code-lite/docs/ARCHITECTURE.md` yet,
 write it as NEW / ADOPT does). A new feature typically adds
 one line under `## Decisions` and sometimes a directory under `## Folder structure`.
 Never `Write` over the file.
@@ -187,7 +189,7 @@ beside it, and one the toolchain now enforces is deleted — see the Decisions r
 code obeys goes into that area's doc, not the core.
 
 **Split when the core outgrows a page.** `ck-lite stats` past 150 lines → move the largest
-self-contained area out, verbatim, into `docs/areas/<area>.md` and add its `## Areas` row,
+self-contained area out, verbatim, into `_ck-code-lite/docs/areas/<area>.md` and add its `## Areas` row,
 following [architecture-template.md § Areas](references/architecture-template.md#areas). One
 area per run, announced in the report. Never split below the threshold.
 
@@ -235,7 +237,7 @@ Write the sections in the format from [plan-format.md](../../references/plan-for
 hand them to `ck-lite`, which generates the table rows:
 
 ```bash
-ck-lite init "Word count CLI"     # only when there is no tasks/PLAN.md yet — heading and empty table
+ck-lite init "Word count CLI"     # only when there is no _ck-code-lite/tasks/PLAN.md yet — heading and empty table
 ck-lite next-id                   # first free ID: T-01 on a new plan
 ck-lite add <<'EOF'
 ## T-01 Count words in a file
@@ -266,13 +268,13 @@ Print:
 ## Started
 
 **Mode:** NEW | ADOPT | EXTEND
-**Architecture:** docs/ARCHITECTURE.md — created | updated (<sections touched>)
-**Plan:** tasks/PLAN.md — <n> tasks created | <n> tasks appended (T-04 … T-07)
+**Architecture:** _ck-code-lite/docs/ARCHITECTURE.md — created | updated (<sections touched>)
+**Plan:** _ck-code-lite/tasks/PLAN.md — <n> tasks created | <n> tasks appended (T-04 … T-07)
 **Groups:** <slug> (<n> tasks), … — build one with /ck-code-lite:build --group <slug> --auto
 **Commands:** test: <cmd> · build: <cmd> · lint: <cmd>
 **Stack:** <n> versions verified (<name> <version>, …) · <n> refreshed · <n> idioms unverified
 
-**Design:** linked (<project>) | pending — brief docs/design-brief.md | none | n/a
+**Design:** linked (<project>) | pending — brief _ck-code-lite/docs/design-brief.md | none | n/a
 
 Next: /ck-code-lite:build
 ```
@@ -286,7 +288,7 @@ Applies the Phase 3.1 answer, after the report, without asking again:
 - **I already have one** → invoke `/ck-code-lite:design <the URL>` when the answer carried one,
   else `/ck-code-lite:design link` (the picker).
 - **Skip**, not asked, or already decided → nothing. A `pending` design gets one line: the brief
-  is at `docs/design-brief.md`, link it with `/ck-code-lite:design <url>` when ready.
+  is at `_ck-code-lite/docs/design-brief.md`, link it with `/ck-code-lite:design <url>` when ready.
 
 If any command resolved to `(none)`, say so plainly here and note that `test: (none)`
 will stop the first build until a test runner is chosen.
@@ -312,8 +314,8 @@ small project is noise. Never a block — the user decides when to graduate.
   (haiku, low effort) answers every idiom question and returns sourced findings.
 - **Never run in a full ck-code project** — Phase 0 hands it to the `/ck-code:*`
   counterpart, once; a skill reached by a ck-code redirect BLOCKs instead of bouncing back.
-- **Never `Write` over an existing `docs/ARCHITECTURE.md`** — always `Edit` — and never
-  `Read`, `Write` or `Edit` `tasks/PLAN.md`: `ck-lite init|add` are its only writers. This makes
+- **Never `Write` over an existing `_ck-code-lite/docs/ARCHITECTURE.md`** — always `Edit` — and never
+  `Read`, `Write` or `Edit` `_ck-code-lite/tasks/PLAN.md`: `ck-lite init|add` are its only writers. This makes
   every re-run safe.
 - **Never dispatch a subagent.** This skill is one pass; a dispatch costs more than the
   five reads it would save, and the clarify round needs that context resident.
@@ -327,7 +329,7 @@ small project is noise. Never a block — the user decides when to graduate.
   an `undecided` design state, and **never ask it again** once the state is `pending`, `linked`
   or `declined`.
 - **Never ask what the manifest, README, or an existing architecture doc already answers.**
-- **Never create a file under `tasks/` other than `PLAN.md`.** No epics, no per-task files,
+- **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.** No epics, no per-task files,
   no index, no archive. If the project needs that structure, it has outgrown lite — install `ck-code`
   and run `/ck-code:migrate`, which converts this plan and architecture doc in place.
 - **Never renumber or reorder existing tasks.** New IDs continue from the highest present.
@@ -345,5 +347,5 @@ small project is noise. Never a block — the user decides when to graduate.
 - **Never invent a command a manifest does not declare** — `(none)` is the correct answer
   when there is no command.
 - **Never split the core below 150 lines, never rewrite text while moving it to an area doc,
-  and never put an area doc under `docs/architecture/`** — that directory marks a ck-code
+  and never put an area doc under `_ck-code/docs/architecture/`** — that directory marks a ck-code
   project.

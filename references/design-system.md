@@ -10,7 +10,7 @@ Read by `start` (the design-first question), `design` (brief, link, refresh), `b
 inline and PARALLEL MODE), and the `qa-validator` agent. Those files say _when_ they consult a
 design system; this file says _how_.
 
-The cache format is **identical to ck-code's** `docs/architecture/design-system/`, so
+The cache format is **identical to ck-code's** `_ck-code/docs/architecture/design-system/`, so
 `/ck-code:migrate` moves the folder as-is. Never diverge from it without updating ck-code's
 `lite-migration.md` in the same change.
 
@@ -20,31 +20,31 @@ Derived from files, first match wins — there is no state file:
 
 | Status      | Condition                                                            |
 | ----------- | -------------------------------------------------------------------- |
-| `linked`    | `docs/design-system/` exists                                         |
-| `pending`   | `docs/design-brief.md` exists, no `docs/design-system/`              |
-| `declined`  | `docs/ARCHITECTURE.md` has `## Design` reading `Claude Design: none` |
+| `linked`    | `_ck-code-lite/docs/design-system/` exists                                         |
+| `pending`   | `_ck-code-lite/docs/design-brief.md` exists, no `_ck-code-lite/docs/design-system/`              |
+| `declined`  | `_ck-code-lite/docs/ARCHITECTURE.md` has `## Design` reading `Claude Design: none` |
 | `undecided` | none of the above                                                    |
 
 One probe answers it:
 
 ```bash
-ls -d docs/design-system docs/design-brief.md 2>/dev/null; grep -h 'Claude Design:' docs/ARCHITECTURE.md 2>/dev/null
+ls -d _ck-code-lite/docs/design-system _ck-code-lite/docs/design-brief.md 2>/dev/null; grep -h 'Claude Design:' _ck-code-lite/docs/ARCHITECTURE.md 2>/dev/null
 ```
 
-`docs/ARCHITECTURE.md` carries a one-line `## Design` section mirroring the status, so
+`_ck-code-lite/docs/ARCHITECTURE.md` carries a one-line `## Design` section mirroring the status, so
 `ck-lite context` hands it to every build and the decline survives:
 
 ```markdown
 ## Design
 
-- Claude Design: linked — <project name> (docs/design-system/)
-- Claude Design: linked — <file name> (Figma) (docs/design-system/)
-- Claude Design: pending — brief docs/design-brief.md
+- Claude Design: linked — <project name> (_ck-code-lite/docs/design-system/)
+- Claude Design: linked — <file name> (Figma) (_ck-code-lite/docs/design-system/)
+- Claude Design: pending — brief _ck-code-lite/docs/design-brief.md
 - Claude Design: none — <one-line reason>
 ```
 
 Exactly one line. Whoever changes the status rewrites that line with `Edit`; when
-`docs/ARCHITECTURE.md` does not exist yet, the files alone carry the state and `start` writes
+`_ck-code-lite/docs/ARCHITECTURE.md` does not exist yet, the files alone carry the state and `start` writes
 the line when it creates the doc.
 
 **Never re-offer after `declined`.** It is a decision, not a gap. The user reverses it by
@@ -69,14 +69,14 @@ linked Figma file is read the same way ([figma.md § RULES](figma.md#rules)).
 ## Cache layout
 
 ```
-docs/design-system/
+_ck-code-lite/docs/design-system/
   index.md          # human-readable: tokens, inventory, fidelity rules (no frontmatter)
   manifest.json     # machine state: project id/name, timestamps, tokensPath, per-card sha256
   cards/…           # verbatim card sources, mirroring remote paths
 ```
 
 `cards/` mirrors the remote path: `components/button/index.html` caches to
-`docs/design-system/cards/components/button/index.html`.
+`_ck-code-lite/docs/design-system/cards/components/button/index.html`.
 
 **Every card is cached at link time** — foundations, components, screens. A lite project is
 small enough that the whole system fits, and it keeps `build` off the network entirely: after
@@ -127,7 +127,7 @@ No frontmatter. Four sections:
   in the source cell
 - `## Components` — table `group | name | card path | cached`; `Screens` cards listed too
 - `## Fidelity rules` — the rules below, verbatim (this file's wording wins over an older copy)
-- `## Off-ramp` — delete `docs/design-system/` and set the `## Design` line to `none`
+- `## Off-ramp` — delete `_ck-code-lite/docs/design-system/` and set the `## Design` line to `none`
 
 ## Linking
 
@@ -314,10 +314,10 @@ their component cards). It uses `ck-lite-replicate`, the engine of
    (`width`/`max-width` on `body` or its root) → `--viewport <width>x<height>`; a fluid card →
    `--viewport both` (1440×900 and 390×844).
 2. **Reference**, into the git dir so nothing is ever committed (`DS` is the main checkout's
-   `docs/design-system` — a `task-builder` uses the absolute path its `Design:` line names):
+   `_ck-code-lite/docs/design-system` — a `task-builder` uses the absolute path its `Design:` line names):
 
    ```bash
-   OUT="$(git rev-parse --git-dir)/ck-fidelity"; DS="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/docs/design-system"
+   OUT="$(git rev-parse --git-dir)/ck-fidelity"; DS="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/_ck-code-lite/docs/design-system"
    ck-lite-replicate shot "$DS/cards/screens/settings/index.html" --root "$DS/cards" --fonts public/fonts --out "$OUT/settings-card" --viewport both
    ```
 
@@ -376,7 +376,7 @@ each Figma frame beside its HTML rebuild, and the last fidelity shots — design
 with an opacity overlay and a difference blend for spotting a 1 px shift.
 
 ```bash
-ck-lite-replicate preview docs/design-system --fidelity "$(git rev-parse --git-dir)/ck-fidelity" --open
+ck-lite-replicate preview _ck-code-lite/docs/design-system --fidelity "$(git rev-parse --git-dir)/ck-fidelity" --open
 ```
 
 Run it with `run_in_background`: it serves on `127.0.0.1` until stopped, opens the system
@@ -404,7 +404,7 @@ is unchanged` and stops cleanly. Never an error. An artifact link needs `Artifac
   `project/*`; and never refresh an `artifactUrl` manifest through `DesignSync`.
 - **Never call `DesignSync` or `Artifact` from `build`, `qa-validator` or `task-builder`** — the cache is
   the only source during a build.
-- **Never create `docs/design-system/` implicitly** — only `/ck-code-lite:design` links.
+- **Never create `_ck-code-lite/docs/design-system/` implicitly** — only `/ck-code-lite:design` links.
 - **Never gitignore the cache.**
 - **Never invent a token value** — an absent value is a reported gap.
 - **Never improvise UI a card covers** — no added element, no dropped one, no value rounded to a

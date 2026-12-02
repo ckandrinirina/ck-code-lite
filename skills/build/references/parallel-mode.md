@@ -60,14 +60,14 @@ the user finds there is a new task (`/ck-code-lite:start`), never a reopened one
 - **One ledger row per finished task**, then the wave's detail is dropped. Never re-print a
   finished wave; the final report is built from the ledger.
 - **Checkpoint every 3 waves** — print the ledger, then `AskUserQuestion`: `CONTINUE` or
-  `STOP HERE`. `STOP HERE` runs P8's reconcile, then reports. Status lives in `tasks/PLAN.md`,
+  `STOP HERE`. `STOP HERE` runs P8's reconcile, then reports. Status lives in `_ck-code-lite/tasks/PLAN.md`,
   so `/ck-code-lite:build --waves` resumes in a fresh context; P1 surfaces any task a stopped
   run left `doing`.
 
 ## P1 Freeze the target
 
 ```bash
-git status --porcelain -- . ':!tasks/PLAN.md' ':!docs/ARCHITECTURE.md' ':!docs/areas' ':!docs/design-system' ':!docs/design-brief.md' ':!.claude/ck-code-lite-required.sh' ':!.claude/settings.json' && git branch --show-current && git rev-parse --show-toplevel
+git status --porcelain -- . ':!_ck-code-lite/tasks/PLAN.md' ':!_ck-code-lite/docs/ARCHITECTURE.md' ':!_ck-code-lite/docs/areas' ':!_ck-code-lite/docs/design-system' ':!_ck-code-lite/docs/design-brief.md' ':!.claude/ck-code-lite-required.sh' ':!.claude/settings.json' && git branch --show-current && git rev-parse --show-toplevel
 ```
 
 Anything else uncommitted, or a detached HEAD, stops the run: a worktree is cut from the last
@@ -134,7 +134,7 @@ a later wave, caps each wave at 4, and lists every unschedulable task with its r
 `todo`, a need outside scope, a cycle, a corrupt entry). Print its output as the wave plan.
 More than three waves means many sequential merge cycles — say so and offer a re-scope.
 
-**Design tokens not yet materialized.** When `docs/design-system/manifest.json` has
+**Design tokens not yet materialized.** When `_ck-code-lite/docs/design-system/manifest.json` has
 `"tokensPath": "pending"` and a wave holds two or more UI tasks
 ([§ UI task](../../../references/design-system.md#ui-task)), keep the lowest-ID one and move
 the others to the next wave, announced in one line — only one task may write the token file.
@@ -161,7 +161,7 @@ into the matching dispatch prompt.
 ## P4 Mark and dispatch
 
 `ck-lite set doing <this wave's IDs>` — one call, verified by the script. **This context is the
-only writer of `tasks/PLAN.md` for the whole run**, and its edits stay uncommitted until `ship`.
+only writer of `_ck-code-lite/tasks/PLAN.md` for the whole run**, and its edits stay uncommitted until `ship`.
 
 Dispatch `subagent_type: "ck-code-lite:task-builder"`, `name: "task-T-NN"` where the harness
 supports names, with the [dispatch prompt](#dispatch-prompt). Keep the agent ID each dispatch
@@ -195,7 +195,7 @@ git diff --name-only --diff-filter=D "$TARGET".."<branch>"   # any → ⚠ unexp
 git diff --shortstat "<base-sha>"..HEAD
 git diff --name-only --diff-filter=D "<base-sha>"..HEAD
 git rev-parse --abbrev-ref HEAD                              # ≠ $TARGET → 🚫, stop the run
-git status --porcelain -- . ':!tasks/PLAN.md' ':!docs/ARCHITECTURE.md' ':!docs/areas' ':!docs/design-system' ':!docs/design-brief.md'   # non-empty → 🚫, stop the run
+git status --porcelain -- . ':!_ck-code-lite/tasks/PLAN.md' ':!_ck-code-lite/docs/ARCHITECTURE.md' ':!_ck-code-lite/docs/areas' ':!_ck-code-lite/docs/design-system' ':!_ck-code-lite/docs/design-brief.md'   # non-empty → 🚫, stop the run
 ```
 
 - **✓ complete** — non-empty diff, no unexpected deletion, verdict `done`.
@@ -209,8 +209,8 @@ Every fan-out task that is not ✓ gets `ck-lite note T-NN "branch: <branch> · 
 — the harness names worktree branches, so this note is how a later `/ck-code-lite:build T-NN`
 finds the work.
 
-The plan, the architecture docs and the design files (`docs/design-system`,
-`docs/design-brief.md`) are excluded from the solo clean check for the reason P1 gives: they may be dirty before the run, and this context writes the plan throughout. A solo agent that moved branch or left anything else uncommitted is
+The plan, the architecture docs and the design files (`_ck-code-lite/docs/design-system`,
+`_ck-code-lite/docs/design-brief.md`) are excluded from the solo clean check for the reason P1 gives: they may be dirty before the run, and this context writes the plan throughout. A solo agent that moved branch or left anything else uncommitted is
 a hard stop for the run, not a resume — its work is somewhere this context never authorised.
 
 ## P6 Review — one reviewer per complete task
@@ -219,7 +219,7 @@ One `ck-code-lite:qa-validator` per ✓ task, as soon as it clears P5, each with
 `Criteria:` line — `ck-lite --root <$ROOT> criteria T-NN`, run by the
 reviewer (never the criteria pasted) —, the returned `files:`, the directory — the branch's worktree path from `git worktree
 list` (fan-out) or `$ROOT` (solo) — and `<base-sha>` to diff against, `exception: <reason>` for a
-task under a recorded test exception, `design: <$ROOT>/docs/design-system/index.md — <the verdict's
+task under a recorded test exception, `design: <$ROOT>/_ck-code-lite/docs/design-system/index.md — <the verdict's
 Design fidelity lines, or none>` for a UI task with a linked design, `replica: S-NN — <the verdict's
 fidelity line, or none>` for a task citing a replica screen, and the verdict's `heavy:` lines. It
 runs no command: the wave's suite, build and lint run once, in the background, at P7.
@@ -282,11 +282,11 @@ a red run that reaches its cap sets the tasks it implicates back to `doing`:
 ck-lite done T-NN <paths from the verdict>
 ```
 
-A verdict with `stack:` lines → `Edit` each into `docs/ARCHITECTURE.md` `## Stack` (an existing
+A verdict with `stack:` lines → `Edit` each into `_ck-code-lite/docs/ARCHITECTURE.md` `## Stack` (an existing
 line for the same technology is replaced, never duplicated). The agent never writes the file:
 two peers appending to one section is a merge conflict.
 
-A verdict with `tokens:` → set `tokensPath` in `docs/design-system/manifest.json` to that path;
+A verdict with `tokens:` → set `tokensPath` in `_ck-code-lite/docs/design-system/manifest.json` to that path;
 with `design:` lines → `ck-lite note T-NN "<line>"` for each; with `fidelity:` →
 `ck-lite note T-NN "<line>"`. Same reason: the agent never writes either file.
 
@@ -344,8 +344,8 @@ Commands: test: <cmd> · test-one: <cmd or (none)> · build: <cmd> · lint: <cmd
 Base: <base-sha>
 Context: ck-lite --root <$ROOT> context T-NN
 TDD rules: <absolute path of references/tdd-cycle.md>
-Design: <absolute path of $ROOT/docs/design-system/index.md and of references/design-system.md, tokensPath: pending|set>   ← UI task with a linked design only
-Replica: <absolute path of $ROOT/docs/replica/<slug>/REPLICA.md and of references/replicate.md>   ← task citing an S-NN only
+Design: <absolute path of $ROOT/_ck-code-lite/docs/design-system/index.md and of references/design-system.md, tokensPath: pending|set>   ← UI task with a linked design only
+Replica: <absolute path of $ROOT/_ck-code-lite/docs/replica/<slug>/REPLICA.md and of references/replicate.md>   ← task citing an S-NN only
 Heavy: <suite names> — run only the heavy file you write or edit, marked `ck-heavy: T-NN`; <absolute path of references/heavy-tests.md> § In a task   ← declared suites only
 Settled at P3: <the user's answer for this task, or "nothing">
 
@@ -370,7 +370,7 @@ prompt: |
   You are in the main checkout on branch <$TARGET>. Before any edit, run
   `git rev-parse --abbrev-ref HEAD`; if it does not print <$TARGET>, change nothing and
   return `blocked: on <branch>`. Never create, switch, rebase or reset a branch, and never
-  touch tasks/PLAN.md.
+  touch _ck-code-lite/tasks/PLAN.md.
 
   These setups open a window in front of the user while tests run:
     <the ck-lite-headless FOREGROUND lines, verbatim>
@@ -426,7 +426,7 @@ or `no feature has ready work` when it prints nothing.
 - **Never build, test, lint, or read source in this context** — statuses, counts, branch names
   and verdicts only. A foreground e2e setup goes to the P1 conversion agent.
 - **Never start a wave while `ck-lite-headless` reports a `FOREGROUND` line.**
-- **Never let an agent write `tasks/PLAN.md`** — two branches editing adjacent rows conflict on
+- **Never let an agent write `_ck-code-lite/tasks/PLAN.md`** — two branches editing adjacent rows conflict on
   merge; this context is the sole writer.
 - **Never dispatch two tasks that share a `files:` path in the same wave** — take the waves
   from `ck-lite waves`, never from a hand-worked order.

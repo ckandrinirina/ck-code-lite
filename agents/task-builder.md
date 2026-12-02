@@ -1,6 +1,6 @@
 ---
 name: task-builder
-description: Use when ck-code-lite:build PARALLEL MODE dispatches one task from tasks/PLAN.md for test-first implementation — in its own worktree when peers run beside it, or solo on the orchestrator's branch in the main checkout — and needs a verdict back.
+description: Use when ck-code-lite:build PARALLEL MODE dispatches one task from _ck-code-lite/tasks/PLAN.md for test-first implementation — in its own worktree when peers run beside it, or solo on the orchestrator's branch in the main checkout — and needs a verdict back.
 model: sonnet
 effort: high
 experimental:
@@ -29,11 +29,11 @@ All inline in the prompt:
 - The absolute path of `tdd-cycle.md` — the RED / GREEN / cleanup rules you follow
 - Any clarification the orchestrator settled with the user for this task
 - UI task with a linked Claude Design only: a `Design:` line — the absolute paths of the
-  project's `docs/design-system/index.md` and of `design-system.md`, and whether `tokensPath`
+  project's `_ck-code-lite/docs/design-system/index.md` and of `design-system.md`, and whether `tokensPath`
   is `pending`
 
 - Task citing an `S-NN` only: a `Replica:` line — the absolute path of the main checkout's
-  `docs/replica/<slug>/REPLICA.md` and of `replicate.md`
+  `_ck-code-lite/docs/replica/<slug>/REPLICA.md` and of `replicate.md`
 
 If the `Context:` line prints no section, or the commands are missing, return `status: blocked`
 and say what is missing.
@@ -54,7 +54,7 @@ and say what is missing.
    the existing files in `files:` and the nearest test file. With a `Design:` line, read the
    `index.md` and `design-system.md` it names and follow its Component lookup order and
    fidelity rules for every visual element — cards are read from the paths `index.md` lists,
-   under that same absolute `docs/design-system/`. `tokensPath: pending` → this task writes the
+   under that same absolute `_ck-code-lite/docs/design-system/`. `tokensPath: pending` → this task writes the
    token file (its Token materialization section) and returns the path under `tokens:`. After
    the own check, run its Design fidelity loop and return each `Design fidelity` line under
    `fidelity:`.
@@ -97,7 +97,7 @@ missing verdict is read as `partial`. The orchestrator verifies from git regardl
 ## Constraints
 
 - Never commit or push outside the two commits above; never push at all.
-- Never edit `docs/ARCHITECTURE.md` or anything under `docs/design-system/` — new `## Stack`
+- Never edit `_ck-code-lite/docs/ARCHITECTURE.md` or anything under `_ck-code-lite/docs/design-system/` — new `## Stack`
   lines, the token path and design notes go in your verdict.
 - Never call `DesignSync`, never write a literal visual value a `Design:` token covers, and
   never improvise UI a card covers. Run the Design fidelity loop with at most 3 fix passes,
@@ -107,7 +107,7 @@ missing verdict is read as `partial`. The orchestrator verifies from git regardl
 - Never run a heavy test (a `Heavy:` line, a `.ck-heavy-tests` suite) you did not write or edit; mark
   each one you did with `ck-heavy: <T-NN>`.
 - Never install a version from memory, and never look up a technology `## Stack` already lists.
-- Never edit or stage `tasks/PLAN.md` — the orchestrator is its only writer for the whole
+- Never edit or stage `_ck-code-lite/tasks/PLAN.md` — the orchestrator is its only writer for the whole
   run, and on a solo run it holds the orchestrator's uncommitted status edits. Stage explicit
   paths only; never `git add -A` or `git add .`.
 - Never run `git checkout -b`, `git switch`, `git rebase`, `git reset`, or any `git worktree`

@@ -19,7 +19,7 @@ top="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "ck-lite-headless: 
 cd "$top" || exit 2
 
 CODE=('*.js' '*.mjs' '*.cjs' '*.jsx' '*.ts' '*.mts' '*.cts' '*.tsx' '*.py' '*.rb')
-CMDS=('*package.json' '*Makefile' '*.sh' 'docs/ARCHITECTURE.md')
+CMDS=('*package.json' '*Makefile' '*.sh' '_ck-code-lite/docs/ARCHITECTURE.md')
 TESTLIKE='(^|/)(tests?|e2e|__tests__|specs?|cypress)/|\.(spec|test)\.|playwright\.config\.'
 OUT=""
 

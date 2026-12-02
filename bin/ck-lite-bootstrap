@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ck-lite-bootstrap — commit the "ck-code-lite is required here" guard into this project.
 #
-# A ck-code-lite project keeps its plan in tasks/PLAN.md, and every write to it goes through
+# A ck-code-lite project keeps its plan in _ck-code-lite/tasks/PLAN.md, and every write to it goes through
 # the plugin's ck-lite. Where the plugin is missing, nothing in it can say so — so the
 # guarantee lives in the REPO, as two committed things:
 #
@@ -20,7 +20,7 @@
 # Settings are merged with python3; without it the lines to merge by hand are printed.
 set -u
 
-GUARD_VERSION=1
+GUARD_VERSION=2
 GUARD_REL=".claude/ck-code-lite-required.sh"
 SETTINGS_REL=".claude/settings.json"
 GUARD_CMD='"$CLAUDE_PROJECT_DIR"/.claude/ck-code-lite-required.sh'
@@ -41,7 +41,7 @@ emit_guard() {
 # Committed with the repo so it runs on any clone. Best-effort: never fails, never blocks,
 # emits one JSON line or nothing.
 cd "${CLAUDE_PROJECT_DIR:-.}" 2>/dev/null || exit 0
-[ -f tasks/PLAN.md ] || exit 0
+[ -f _ck-code-lite/tasks/PLAN.md ] || [ -f tasks/PLAN.md ] || exit 0
 
 CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 command -v ck-lite >/dev/null 2>&1 && exit 0
@@ -51,7 +51,7 @@ done
 grep -q '"ck-code-lite@' "$CFG/plugins/installed_plugins.json" 2>/dev/null && exit 0
 
 say() { printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$1"; }
-STOP='STOP before doing anything else here: do not plan, implement, commit or edit tasks/PLAN.md, and never improvise a stand-in for a /ck-code-lite:* command.'
+STOP='STOP before doing anything else here: do not plan, implement, commit or edit _ck-code-lite/tasks/PLAN.md, and never improvise a stand-in for a /ck-code-lite:* command.'
 
 # A cloud session never installs the plugins a repo enables, and has no machine of the
 # user's to install it on — so the guard does, and /reload-plugins makes it live.
@@ -65,7 +65,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = true ] && command -v claude >/dev/null 2>&1; th
   exit 0
 fi
 
-say "⛔ ck-code-lite is REQUIRED in this project and is not installed. This repo keeps its plan in tasks/PLAN.md, and every write to it goes through the plugin. $STOP Give the user these commands and wait: /plugin marketplace add ckandrinirina/ck-code — then /plugin install ck-code-lite@ck-marketplace — then /reload-plugins."
+say "⛔ ck-code-lite is REQUIRED in this project and is not installed. This repo keeps its plan in _ck-code-lite/tasks/PLAN.md, and every write to it goes through the plugin. $STOP Give the user these commands and wait: /plugin marketplace add ckandrinirina/ck-code — then /plugin install ck-code-lite@ck-marketplace — then /reload-plugins."
 EOF
 }
 
@@ -121,7 +121,7 @@ PY
 
 cmd_install() {
   local had wrote="" keys
-  [ -f "$ROOT/tasks/PLAN.md" ] || { say "guard: no tasks/PLAN.md — not a ck-code-lite project, nothing written"; return 0; }
+  [ -f "$ROOT/_ck-code-lite/tasks/PLAN.md" ] || [ -f "$ROOT/tasks/PLAN.md" ] || { say "guard: no _ck-code-lite/tasks/PLAN.md — not a ck-code-lite project, nothing written"; return 0; }
   # A cloned repo could commit these paths as symlinks; following one would overwrite a file
   # outside the project.
   if [ -L "$ROOT/.claude" ] || [ -L "$GUARD" ] || [ -L "$SETTINGS" ]; then

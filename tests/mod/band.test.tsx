@@ -21,7 +21,7 @@ test('the band shows the task in progress and fills its build command', async ($
   // What the mods after ck-code-lite draw in the band, such as ck-tools' plan-limit rows.
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['below the band'] }))
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' }))
   on('process.run', () => ({
     value: { exitCode: 0, stdout: OPEN, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
@@ -56,7 +56,7 @@ test('Hide persists the hidden band and stops the refresh', async ($, on) => {
     return { value: undefined }
   })
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' }))
   on('process.run', () => {
     runs += 1
     return { value: { exitCode: 0, stdout: OPEN, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -78,7 +78,7 @@ test('a task finished between two refreshes raises a toast', async ($, on) => {
   let stdout = OPEN
   mock.store(on)
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' }))
   on('process.run', () => ({
     value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))
@@ -99,7 +99,7 @@ test('off the fullscreen layout the band names its hotkeys and the focus chord',
   mock.store(on)
   on('ui.render', () => ({ type: 'Text', props: {}, children: ['below the band'] }))
   on('session.cwd', () => ({ value: '/p' }))
-  on('fs.exists', (_$, e) => ({ value: e.path === '/p/tasks/PLAN.md' }))
+  on('fs.exists', (_$, e) => ({ value: e.path === '/p/_ck-code-lite/tasks/PLAN.md' }))
   on('process.run', () => ({
     value: { exitCode: 0, stdout: OPEN, stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
   }))

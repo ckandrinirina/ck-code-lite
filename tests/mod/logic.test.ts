@@ -60,11 +60,11 @@ describe('routing', () => {
 })
 
 describe('PLAN.md guard', () => {
-  test('only tasks/PLAN.md is guarded', async () => {
-    expect(planWriteReason('/p/tasks/PLAN.md')).toContain('ck-lite set')
-    expect(planWriteReason('tasks/PLAN.md')).toContain('ck-lite')
-    expect(planWriteReason('/p/tasks/PLAN.md')).toContain('A CORRUPT task that `ck-lite check` names is repaired by the user')
-    expect(planWriteReason('/p/docs/ARCHITECTURE.md')).toBe(undefined)
+  test('only _ck-code-lite/tasks/PLAN.md is guarded', async () => {
+    expect(planWriteReason('/p/_ck-code-lite/tasks/PLAN.md')).toContain('ck-lite set')
+    expect(planWriteReason('_ck-code-lite/tasks/PLAN.md')).toContain('ck-lite')
+    expect(planWriteReason('/p/_ck-code-lite/tasks/PLAN.md')).toContain('A CORRUPT task that `ck-lite check` names is repaired by the user')
+    expect(planWriteReason('/p/_ck-code-lite/docs/ARCHITECTURE.md')).toBe(undefined)
     expect(planWriteReason('/p/notes/PLAN.md')).toBe(undefined)
   })
 })
@@ -91,7 +91,7 @@ describe('ck-lite open', () => {
     expect(nextCommand(parseOpen('T-02 blocked S · x · y\nopen 1 · ready 0 · done 0 · total 1')!)).toBe('')
   })
   test('no summary line is no plan', async () => {
-    expect(parseOpen('ck-lite: no tasks/PLAN.md')).toBe(null)
+    expect(parseOpen('ck-lite: no _ck-code-lite/tasks/PLAN.md')).toBe(null)
   })
   test('T- completes open task ids', async () => {
     const s = taskSuggestions('T-0', parseOpen(OPEN)!.tasks)

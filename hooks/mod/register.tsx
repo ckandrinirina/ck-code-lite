@@ -6,7 +6,7 @@
 //
 //   prompt.submit      routes free-text prompts (was scripts/prompt-router.sh)
 //   attribution.text   no AI attribution in commits and PRs (skills/ship rule)
-//   tool.call          tasks/PLAN.md is written only through ck-lite
+//   tool.call          _ck-code-lite/tasks/PLAN.md is written only through ck-lite
 //   commands           /lite-status, /lite-waves, /lite-check with no model turn; /lite-band
 //   AbovePrompt band   a progress bar, the task in progress, the next build command
 //   toasts             a cheer when a task is done, a bigger one when the plan is
@@ -84,12 +84,14 @@ let quietTimer: { cancel: () => void } | undefined;
 const boardLabels = new Map<string, string>();
 
 // Kept word for word in both plugins' mods. The project is the nearest folder, from the
-// session's cwd up, holding tasks/ or docs/ — never past the repository's top (.git) — so a
+// session's cwd up, holding _ck-code-lite/, _ck-code/, tasks/ or docs/ — never past the repository's top (.git) — so a
 // shell cd into a subfolder keeps the band, the routing and the guards.
 async function projectRoot($: EngineInterface): Promise<string> {
   const cwd = await $.session.cwd();
   for (let dir = cwd; ;) {
     if (
+      (await $.fs.exists(`${dir}/_ck-code-lite`)) ||
+      (await $.fs.exists(`${dir}/_ck-code`)) ||
       (await $.fs.exists(`${dir}/tasks`)) ||
       (await $.fs.exists(`${dir}/docs`))
     )
@@ -102,18 +104,21 @@ async function projectRoot($: EngineInterface): Promise<string> {
 }
 
 // The lite-project rule (logic.ts isLiteLayout) on the four markers at the project's root;
-// a full ck-code project's own plugin owns the prompt.
+// a full ck-code project's own plugin owns the prompt. Each marker is its current path or the
+// pre-folder one (references/layout.md), so a project not yet moved keeps its owner.
 async function isLiteProject($: EngineInterface): Promise<boolean> {
   const root = await projectRoot($);
+  const either = async (now: string, before: string) =>
+    (await $.fs.exists(`${root}/${now}`)) || (await $.fs.exists(`${root}/${before}`));
   return isLiteLayout({
-    stamp: await $.fs.exists(`${root}/tasks/VERSION.md`),
-    plan: await $.fs.exists(`${root}/tasks/PLAN.md`),
-    architectureDir: await $.fs.exists(`${root}/docs/architecture`),
-    architectureDoc: await $.fs.exists(`${root}/docs/ARCHITECTURE.md`),
+    stamp: await either("_ck-code/tasks/VERSION.md", "tasks/VERSION.md"),
+    plan: await either("_ck-code-lite/tasks/PLAN.md", "tasks/PLAN.md"),
+    architectureDir: await either("_ck-code/docs/architecture", "docs/architecture"),
+    architectureDoc: await either("_ck-code-lite/docs/ARCHITECTURE.md", "docs/ARCHITECTURE.md"),
   });
 }
 
-// The guard's question: is this tasks/PLAN.md inside a lite project — its own, or a builder
+// The guard's question: is this _ck-code-lite/tasks/PLAN.md inside a lite project — its own, or a builder
 // worktree's copy under .claude/worktrees/? A relative path is the session cwd's, as the tool
 // reads it.
 async function isLitePlan($: EngineInterface, path: string): Promise<boolean> {
@@ -135,7 +140,7 @@ async function liteCommand(
 ): Promise<{ text: string }> {
   if (!(await isLiteProject($)))
     return {
-      text: "Not a ck-code-lite project here (no tasks/PLAN.md). Run /ck-code-lite:start.",
+      text: "Not a ck-code-lite project here (no _ck-code-lite/tasks/PLAN.md). Run /ck-code-lite:start.",
     };
   try {
     const ran = await ckLite($, args);
@@ -158,7 +163,7 @@ async function refreshBand($: EngineInterface): Promise<void> {
     const root = await projectRoot($);
     if (
       !(await isLiteProject($)) ||
-      !(await $.fs.exists(`${root}/tasks/PLAN.md`))
+      !(await $.fs.exists(`${root}/_ck-code-lite/tasks/PLAN.md`))
     ) {
       await update($, band, () => null);
       return;
@@ -247,7 +252,7 @@ async function notify($: EngineInterface, title: string, text: string): Promise<
 
 // Runs between turns: $.session.compact rejects while one runs, and a person who has already
 // typed the next prompt keeps the session as it is. The next command (ship, a held task's
-// build) starts from tasks/PLAN.md, not from the transcript. Background builders end in later
+// build) starts from _ck-code-lite/tasks/PLAN.md, not from the transcript. Background builders end in later
 // turns, so the count runs since the last compaction and every clean turn end checks it,
 // once no builder is still live. An interrupt or an error keeps the count for a later turn.
 async function afterBuilders(
@@ -325,7 +330,7 @@ export const register: Register = (on, options) => {
     });
     await $.command.register({
       name: "lite-check",
-      description: "Validate tasks/PLAN.md (ck-lite check), with no model turn",
+      description: "Validate _ck-code-lite/tasks/PLAN.md (ck-lite check), with no model turn",
       immediate: true,
     });
     await $.command.register({

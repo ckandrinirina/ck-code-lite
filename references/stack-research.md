@@ -3,7 +3,7 @@
 Read by `start` (every mode) and by `build` / `task-builder` (only when a task adds a
 dependency). A model's memory of "the latest version" is the version it was trained on — React
 18 when 19 is current. **No version and no idiom is ever taken from memory.** Both are looked up
-once, recorded in `docs/ARCHITECTURE.md` `## Stack`, and every later run reads them from there.
+once, recorded in `_ck-code-lite/docs/ARCHITECTURE.md` `## Stack`, and every later run reads them from there.
 
 ## The cache — `## Stack`
 

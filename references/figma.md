@@ -2,7 +2,7 @@
 
 Owns importing a Figma Design file into the design cache, creating a design in Figma, and what
 the fidelity loop does differently for a Figma card. A Figma file links into the same
-`docs/design-system/` cache as a Claude Design project
+`_ck-code-lite/docs/design-system/` cache as a Claude Design project
 ([design-system.md](design-system.md)), with `projectType: figma`. Everything after linking —
 component lookup, token materialization, fidelity rules, the 3-pass loop, QA — is unchanged.
 
@@ -66,11 +66,11 @@ Make file is code, so its design must first be built in a Design file.
 
 ## Import — exact tier
 
-`DS` is `docs/design-system`. A paired import writes to `$DS/cards/paired` instead
+`DS` is `_ck-code-lite/docs/design-system`. A paired import writes to `$DS/cards/paired` instead
 ([design-system.md § Design system and design together](design-system.md#design-system-and-design-together)).
 
 ```bash
-ck-lite-replicate figma pull "<figma URL>" --out docs/design-system/cards
+ck-lite-replicate figma pull "<figma URL>" --out _ck-code-lite/docs/design-system/cards
 ```
 
 The import is a handful of API calls. On a rate limit (HTTP 429) the engine waits and says so.

@@ -1,6 +1,6 @@
 # Claude Design Brief — Template & Authoring Rules
 
-> Read by `design` BRIEF mode only. Produces `docs/design-brief.md`: one self-contained prompt
+> Read by `design` BRIEF mode only. Produces `_ck-code-lite/docs/design-brief.md`: one self-contained prompt
 > the user pastes into [claude.ai/design](https://claude.ai/design) to build the project's
 > design system in a single pass.
 
@@ -17,7 +17,7 @@ The brief has three jobs:
 
 ## Authoring rules
 
-- **Derive every fact from the project** — the confirmed description, `docs/ARCHITECTURE.md`,
+- **Derive every fact from the project** — the confirmed description, `_ck-code-lite/docs/ARCHITECTURE.md`,
   the plan's surface tasks, a spec file. Never introduce a product decision nobody made; an open
   point goes to § 9.
 - **Name the screens the project actually has** — the plan's surface tasks and the

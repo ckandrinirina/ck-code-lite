@@ -1,6 +1,6 @@
 ---
 name: build
-description: Use when a task from tasks/PLAN.md needs implementing end-to-end with tests, when a task left in progress needs finishing, when several independent tasks can be built at once in isolated worktrees, or when the remaining plan should run in dependency-ordered waves. Argument is an optional task ID such as T-03 (with `--quick` or `--full`), several IDs, `--group [name]` (one feature) or `--waves`, optionally with `--auto` to run to the end unasked; with no argument, picks interactively.
+description: Use when a task from the ck-code-lite plan needs implementing end-to-end with tests, when a task left in progress needs finishing, when several independent tasks can be built at once in isolated worktrees, or when the remaining plan should run in dependency-ordered waves. Argument is an optional task ID such as T-03 (with `--quick` or `--full`), several IDs, `--group [name]` (one feature) or `--waves`, optionally with `--auto` to run to the end unasked; with no argument, picks interactively.
 argument-hint: "[T-NN [--quick|--full] | T-NN T-NN … | --group [name] | --waves] [--auto]"
 effort: high
 allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git checkout*) Bash(git switch*) Bash(git add*) Bash(git commit*) Bash(git merge*) Bash(git worktree*) Bash(cd*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill
@@ -8,7 +8,7 @@ allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*
 
 # Build — One Task, Test First
 
-Implements a task from `tasks/PLAN.md`: failing test, minimum code, cleanup, background QA,
+Implements a task from `_ck-code-lite/tasks/PLAN.md`: failing test, minimum code, cleanup, background QA,
 manual sign-off, done. Four gates are non-negotiable and appear below in bold:
 **clarify**, **RED**, **QA**, **manual test**.
 
@@ -26,7 +26,7 @@ to a checklist in the final report, never dropped.
 invoked from, on a branch created in place. Isolation is cut only for tasks that run
 concurrently ([worktree-policy.md](../../references/worktree-policy.md)).
 
-**Every plan access goes through `ck-lite`** — never `Read` or `Edit` `tasks/PLAN.md`
+**Every plan access goes through `ck-lite`** — never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`
 ([plan-format.md](../../references/plan-format.md)). Every test, build and lint run goes
 through `ck-lite-qa` ([tdd-cycle.md](../../references/tdd-cycle.md#running-tests)).
 
@@ -52,16 +52,18 @@ the last four optionally with `--auto`.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d tasks/VERSION.md docs/architecture tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — `tasks/VERSION.md` listed, or `docs/architecture` listed without
-`tasks/PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
+A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
+`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
 [Redirect](../../references/plugin-redirect.md) before any read, write or command:
 
 - `ck-code:build`, no argument, or `--auto` when the request carried it (ck-code's own `--auto`
   runs its next epic unattended) — a `T-NN`, `--waves`, `--quick` or `--full` is lite only, dropped (ck-code takes `--quick` with a story path alone)
 
-Anything else → continue.
+Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+first. Then continue.
 
 ## PHASE 1: TASK SELECTION
 
@@ -71,10 +73,10 @@ ck-lite open
 
 One line per open task — `READY`, `wait(T-…)`, `doing`, `blocked` or `CORRUPT(…)` — then a
 count line, and a `graduation:` line past 40 open tasks: relay it once, as a notice, and carry
-on. No `tasks/PLAN.md` → point at `/ck-code-lite:start` and stop. `open 0` → every task is
+on. No `_ck-code-lite/tasks/PLAN.md` → point at `/ck-code-lite:start` and stop. `open 0` → every task is
 done; suggest `/ck-code-lite:start` to add more. A `CORRUPT` task is reported with
 `ck-lite check`'s detail and never built: no `ck-lite` write touches it, so hand the user the
-named lines to fix by hand in `tasks/PLAN.md` (it is plain Markdown), then re-run.
+named lines to fix by hand in `_ck-code-lite/tasks/PLAN.md` (it is plain Markdown), then re-run.
 
 - **An explicit `READY` ID** — continue.
 - **An explicit `doing` ID** — a task left in progress: resume it. Phase 2.3 is skipped, and
@@ -104,11 +106,11 @@ named lines to fix by hand in `tasks/PLAN.md` (it is plain Markdown), then re-ru
 ck-lite context T-05
 ```
 
-It prints `docs/ARCHITECTURE.md`, the area docs whose paths the task's `files:` touch, and
-the task's section. No `docs/ARCHITECTURE.md` → point at `/ck-code-lite:start`, which writes
+It prints `_ck-code-lite/docs/ARCHITECTURE.md`, the area docs whose paths the task's `files:` touch, and
+the task's section. No `_ck-code-lite/docs/ARCHITECTURE.md` → point at `/ck-code-lite:start`, which writes
 one for an existing plan, and stop. `## Commands` supplies every command used below. If it is
 missing, resolve it now via [stack-commands.md](../../references/stack-commands.md) and write it into
-`docs/ARCHITECTURE.md`.
+`_ck-code-lite/docs/ARCHITECTURE.md`.
 
 Then read the files in `files:` that already exist, plus the nearest existing test file —
 its conventions govern the tests written in Phase 3. Anything beyond those — finding which
@@ -117,10 +119,10 @@ code the task touches when `files:` is empty or incomplete, callers, conventions
 context.
 
 **Design — UI tasks only** ([§ UI task](../../references/design-system.md#ui-task)). The
-`## Design` line `ck-lite context` printed (or `ls -d docs/design-system docs/design-brief.md`)
+`## Design` line `ck-lite context` printed (or `ls -d _ck-code-lite/docs/design-system _ck-code-lite/docs/design-brief.md`)
 gives the state:
 
-- **linked** → `Read` `docs/design-system/index.md` and follow
+- **linked** → `Read` `_ck-code-lite/docs/design-system/index.md` and follow
   [§ Component lookup order](../../references/design-system.md#component-lookup-order) and
   [§ Fidelity rules](../../references/design-system.md#fidelity-rules) through Phases 3–4 —
   design map first, a `Screens` card, then each component's card, ported exactly. `tokensPath`
@@ -133,7 +135,7 @@ gives the state:
 - **none / undecided / not a UI task** → nothing; build from the architecture doc.
 
 **Replica — a task whose criteria cite an `S-NN`** ([replicate.md](../../references/replicate.md)):
-`Read` `docs/replica/<slug>/REPLICA.md` — its `## Tokens`, `## Components` and the cited
+`Read` `_ck-code-lite/docs/replica/<slug>/REPLICA.md` — its `## Tokens`, `## Components` and the cited
 `## Screens` rows — and those screens' reference screenshots, and build to them. After the
 own check, run its [§ Fidelity loop](../../references/replicate.md#fidelity-loop) before
 Phase 5.
@@ -159,7 +161,7 @@ one → `git checkout` it; that is this task's branch.
 | anything else | stay — the user put the checkout there |
 
 Leaving another task's branch with uncommitted changes would carry its work into this one:
-`git status --porcelain` lists anything besides `tasks/PLAN.md` → stop and point at
+`git status --porcelain` lists anything besides `_ck-code-lite/tasks/PLAN.md` → stop and point at
 `/ck-code-lite:ship T-MM` first.
 
 Announce it in one line: `Branch: task/T-05-missing-file (created from main)`. Nothing else
@@ -219,7 +221,7 @@ the session has no `TaskCreate`), never batched to the end.
 implementation file before an observed failing test), GREEN, the bounded cleanup pass, and the
 own check (its tests and changed files, never the suite). Inline, each touched path not yet in `files:` is recorded with
 `ck-lite files T-05 <path>…`, and a dependency researched under GREEN gets its `## Stack`
-line `Edit`ed into `docs/ARCHITECTURE.md` here.
+line `Edit`ed into `_ck-code-lite/docs/ARCHITECTURE.md` here.
 
 `test: (none)` stops at RED. Ask (`AskUserQuestion`): name a test command — record it in
 `## Commands` and continue — or record a documented exception with `ck-lite note T-05
@@ -238,7 +240,7 @@ it](../../references/qa-lane.md#start-it)):
    - its `files:` list, the directory, and the base to diff against
    - under a recorded test exception only, `exception: <reason>`
    - for a task that wrote a heavy spec only, `heavy: <file> — PASS` from its own run
-   - for a UI task with a linked design only, `design: docs/design-system/index.md — <the recorded
+   - for a UI task with a linked design only, `design: _ck-code-lite/docs/design-system/index.md — <the recorded
      Design fidelity lines, or none>`
    - for a task citing an `S-NN` only, `replica: S-NN — <the recorded Fidelity line, or none>`
 
@@ -289,7 +291,7 @@ cannot. One task only, never in PARALLEL MODE.
 - **5** — no agent: the same background run, and the diff read here against the criteria.
 - **6** — one or two steps that show the change: the screen, and what it should now read.
 
-**QUICK steps up to NORMAL by itself** the moment the change outgrows it: the diff (`tasks/`
+**QUICK steps up to NORMAL by itself** the moment the change outgrows it: the diff (`_ck-code-lite/`
 and the background conversion excluded) reaches more than 3 files or 40 changed lines, adds a
 file, touches a manifest, lockfile, config or migration, or needs a behaviour test. Say
 `Route: QUICK → NORMAL — <reason>` and finish on the normal path from where you are: full RED
@@ -362,7 +364,7 @@ that command as the next step.
 - **Never build on `main`, `master`, `develop`, or `release/*`.**
 - **Never create or enter a git worktree for a single task.** Isolation is only ever cut by
   the PARALLEL MODE orchestrator, for a wave of ≥ 2.
-- **Never `Read` or `Edit` `tasks/PLAN.md`** — every read and write is a `ck-lite` call, whose
+- **Never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`** — every read and write is a `ck-lite` call, whose
   cost is the same at any plan size and which keeps the row and meta line in step.
 - **Never run a test, build or lint command outside `ck-lite-qa`**, and never pipe one into
   `tail`/`grep` — the log already holds the output; a second run to slice it is pure waste.
@@ -375,7 +377,7 @@ that command as the next step.
 - **Never look up a technology `## Stack` already lists, and never install a version from
   memory** — the bullets are the cache; only a new dependency costs a lookup
   ([stack-research.md](../../references/stack-research.md)).
-- **Never create a file under `tasks/` other than `PLAN.md`.**
+- **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.**
 - **Never write a literal visual value a linked design defines a token for, and never build a
   component a cached card covers without reading the card** — the design is the spec.
 - **Never call `DesignSync` or `Artifact` here** except through `/ck-code-lite:design` after the user pasted a

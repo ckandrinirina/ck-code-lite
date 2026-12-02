@@ -25,7 +25,7 @@
 # Cargo.toml, Gemfile or composer.json above a file — or a declared area in .ck-test-areas
 # (`name: glob glob…`, one per line, first match wins), which is how one package is split
 # into a backoffice and a client, or e2e specs are tied to the code they drive. With no
-# .ck-test-areas, the ## Areas table of docs/ARCHITECTURE.md declares them (its prefixes).
+# .ck-test-areas, the ## Areas table of _ck-code-lite/docs/ARCHITECTURE.md declares them (its prefixes).
 #
 # Story scope (default): tests that import a changed file, directly or through any chain of
 #   imports (a service's test, the test of the controller that uses it, …). JS/TS and
@@ -105,14 +105,14 @@ if [ -f .ck-test-areas ]; then
     m = split($0, g, /[ \t:]+/); for (i = 1; i <= m; i++) if (g[i] != "") print n "\t" g[i] }' >"$W/declared"
 fi
 
-# No .ck-test-areas: the ## Areas table of docs/ARCHITECTURE.md (| area | doc | prefixes |).
-if [ ! -s "$W/declared" ] && [ -f docs/ARCHITECTURE.md ]; then
+# No .ck-test-areas: the ## Areas table of _ck-code-lite/docs/ARCHITECTURE.md (| area | doc | prefixes |).
+if [ ! -s "$W/declared" ] && [ -f _ck-code-lite/docs/ARCHITECTURE.md ]; then
   awk '/^## Areas/ { f = 1; next } f && /^## / { exit }
     f && /^\| / && !/^\|[- |]+\|$/ { split($0, c, "|"); a = c[2]; p = c[4]
       gsub(/^[ \t`]+|[ \t`]+$/, "", a); gsub(/[ \t`]/, "", p)
       if (a == "" || a == "Area") next
       n = split(p, q, ","); for (i = 1; i <= n; i++) if (q[i] != "") { e = (q[i] ~ /\/$/); sub(/\/$/, "", q[i]); print a "\t" q[i] (e ? "/*" : "") } }' \
-    docs/ARCHITECTURE.md >"$W/declared"
+    _ck-code-lite/docs/ARCHITECTURE.md >"$W/declared"
 fi
 
 # Manifest areas, deepest first so the first prefix match is the nearest.
@@ -158,7 +158,7 @@ is_test() {  # a file a runner executes as a test
 
 is_doc() {
   case "$1" in
-    *.md | *.mdx | *.markdown | docs/* | tasks/* | .github/* | .claude/* | .vscode/* | .idea/* | \
+    *.md | *.mdx | *.markdown | docs/* | tasks/* | _ck-code-lite/* | _ck-code/* | .github/* | .claude/* | .vscode/* | .idea/* | \
     .ck-heavy-tests | LICENSE* | */LICENSE* | .env.example | */.env.example | .env.sample | */.env.sample | .gitignore | */.gitignore | .gitattributes | .editorconfig | CODEOWNERS) return 0 ;;
   esac
   return 1

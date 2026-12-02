@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ck-lite — every read and write ck-code-lite makes to tasks/PLAN.md and docs/, one call each.
+# ck-lite — every read and write ck-code-lite makes to _ck-code-lite/ (tasks/PLAN.md, docs/), one call each.
 #
 # Usage:
 #   ck-lite open                       open tasks, readiness worked out, then a count line
 #   ck-lite show <T-NN>                one task's section
 #   ck-lite criteria <T-NN>…           acceptance criteria of those tasks, grouped by ID
 #   ck-lite context <T-NN>             ARCHITECTURE.md, the area docs the task's files touch, the task
-#   ck-lite commands                   the ## Commands lines of docs/ARCHITECTURE.md
+#   ck-lite commands                   the ## Commands lines of _ck-code-lite/docs/ARCHITECTURE.md
 #   ck-lite waves [--next] <T-NN>…|--all|--group [<name>]   dependency-ordered waves (file-disjoint, width ≤ 4,
 #                                      CK_LITE_WIDTH overrides);
 #                                      --group with no name takes the group `groups --next` names
@@ -18,7 +18,7 @@
 #   ck-lite done <T-NN> [<path>…]      tick every checkbox, append paths, status done
 #   ck-lite drop <T-NN>                remove a todo/blocked task nothing depends on
 #   ck-lite next-id                    the next free task ID
-#   ck-lite init <project name>        create an empty tasks/PLAN.md
+#   ck-lite init <project name>        create an empty _ck-code-lite/tasks/PLAN.md
 #   ck-lite add                        append task sections from stdin; table rows are generated
 #   ck-lite check                      validate the whole plan (exit 1 on any defect)
 #   ck-lite stats                      counts, doc sizes and the graduation notice
@@ -28,15 +28,16 @@
 #   ck-lite retire <target> <branch>   remove a fully merged branch's worktree, then the branch
 #   ck-lite sweep <target> [--list]    retire earlier runs' merged, clean agent worktrees (--list: only name them)
 #   ck-lite submodules <root>          fill a fresh worktree's submodules from <root>'s checkouts
+#   ck-lite migrate [--check|--commit] move the old lite layout or a one-shot run into _ck-code-lite/
 #
 # Reads the whole plan in a pipe and prints only what was asked, so a caller's cost is the
 # same at 5 tasks or 500. Writes hold a lock, build the new plan in a temp file, and replace
 # the plan only when that adds no defect `check` would report — a refused write changes
 # nothing. Exit 0 ok, 1 defect found, 2 usage error.
-# --root <dir> before the command reads <dir>/tasks/PLAN.md and <dir>/docs/ARCHITECTURE.md (a
+# --root <dir> before the command reads <dir>/_ck-code-lite/tasks/PLAN.md and <dir>/_ck-code-lite/docs/ARCHITECTURE.md (a
 # worktree agent reading the main checkout's files): the same as setting the two variables below,
 # in a call that starts with ck-lite, so an allow rule for ck-lite matches it.
-# Paths: CK_LITE_PLAN (tasks/PLAN.md), CK_LITE_ARCH (docs/ARCHITECTURE.md), relative to the
+# Paths: CK_LITE_PLAN (_ck-code-lite/tasks/PLAN.md), CK_LITE_ARCH (_ck-code-lite/docs/ARCHITECTURE.md), relative to the
 # repository top when run from a subdirectory; area docs resolve against the directory above
 # the ARCHITECTURE.md folder. CRLF plans are read as LF and written back as LF. Bash 3.2, BWK awk.
 
@@ -44,18 +45,18 @@ set -uo pipefail
 
 if [ "${1:-}" = --root ]; then
   [ -n "${2:-}" ] && [ -d "$2" ] || { echo "ck-lite: ERROR — --root needs a directory" >&2; exit 2; }
-  : "${CK_LITE_PLAN:=${2%/}/tasks/PLAN.md}"; : "${CK_LITE_ARCH:=${2%/}/docs/ARCHITECTURE.md}"
+  : "${CK_LITE_PLAN:=${2%/}/_ck-code-lite/tasks/PLAN.md}"; : "${CK_LITE_ARCH:=${2%/}/_ck-code-lite/docs/ARCHITECTURE.md}"
   shift 2
 fi
-PLAN="${CK_LITE_PLAN:-tasks/PLAN.md}"
-ARCH="${CK_LITE_ARCH:-docs/ARCHITECTURE.md}"
+PLAN="${CK_LITE_PLAN:-_ck-code-lite/tasks/PLAN.md}"
+ARCH="${CK_LITE_ARCH:-_ck-code-lite/docs/ARCHITECTURE.md}"
 # Run from a subdirectory: the defaults resolve against the nearest directory up to the
-# repository top that holds tasks/PLAN.md — a project in a monorepo folder keeps its own.
+# repository top that holds _ck-code-lite/tasks/PLAN.md — a project in a monorepo folder keeps its own.
 if [ -z "${CK_LITE_PLAN:-}" ] && [ ! -f "$PLAN" ] && TOP="$(git rev-parse --show-toplevel 2>/dev/null)"; then
   d="$(pwd -P)"
   while :; do
-    if [ -f "$d/tasks/PLAN.md" ]; then
-      PLAN="$d/tasks/PLAN.md"; [ -n "${CK_LITE_ARCH:-}" ] || ARCH="$d/docs/ARCHITECTURE.md"; break
+    if [ -f "$d/_ck-code-lite/tasks/PLAN.md" ]; then
+      PLAN="$d/_ck-code-lite/tasks/PLAN.md"; [ -n "${CK_LITE_ARCH:-}" ] || ARCH="$d/_ck-code-lite/docs/ARCHITECTURE.md"; break
     fi
     [ "$d" != "$TOP" ] && [ "$d" != / ] || break
     d="$(dirname "$d")"
@@ -75,7 +76,13 @@ EOF
 cleanup() { rm_tmps; [ -z "$LOCKED" ] || rm -f "$PLAN.lock"; }
 trap cleanup EXIT
 die() { echo "ck-lite: ERROR — $*" >&2; exit 2; }
-need_plan() { [ -f "$PLAN" ] || die "no $PLAN — run /ck-code-lite:start first"; }
+# A plan still at the pre-folder path (tasks/PLAN.md) is never read in place: it moves first.
+old_layout() {
+  [ -z "${CK_LITE_PLAN:-}" ] || return 0
+  local t; t="$(git rev-parse --show-toplevel 2>/dev/null)" || t=.
+  [ ! -f "$t/tasks/PLAN.md" ] || [ -f "$t/tasks/VERSION.md" ] || die "tasks/PLAN.md is the old layout — run /ck-code-lite:start (it moves it), or ck-lite migrate --commit"
+}
+need_plan() { [ -f "$PLAN" ] || { old_layout; die "no $PLAN — run /ck-code-lite:start first"; }; }
 # T-NN, two digits at least, never over-padded (T-05, T-100 — not T-005).
 is_id() { case "$1" in T-[0-9][0-9]*) case "${1#T-}" in *[!0-9]*) return 1 ;; esac
   [ "$1" = "$(printf 'T-%02d' "$((10#${1#T-}))")" ]; return ;; esac; return 1; }
@@ -241,7 +248,10 @@ cmd_context() {
         done
         IFS="$oldifs"
         [ "$hit" = 1 ] || continue
-        path="$doc"; case "$doc" in /*) ;; *) path="$AROOT/$doc" ;; esac
+        # relative to _ck-code-lite/ (docs/areas/x.md, as a moved project's table reads) or to
+        # the repository top (_ck-code-lite/docs/areas/x.md)
+        path="$doc"; case "$doc" in /*) ;; *) path="$AROOT/$doc"
+          [ -f "$path" ] || [ ! -f "$(dirname "$AROOT")/$doc" ] || path="$(dirname "$AROOT")/$doc" ;; esac
         if [ -f "$path" ]; then echo; echo "== $doc"; cat "$path"
         else echo; echo "== $doc — listed under ## Areas but missing; fix the row or create the doc"; fi
       done
@@ -371,6 +381,7 @@ cmd_next_id() {
 cmd_init() {
   [ "$#" -gt 0 ] || die "init needs a project name"
   [ -f "$PLAN" ] && die "$PLAN already exists — use ck-lite add"
+  old_layout
   mkdir -p "$(dirname "$PLAN")" || die "cannot create $(dirname "$PLAN")"
   printf '# PLAN — %s\n\n| ID | Title | Status | Size | Needs |\n|---|---|---|---|---|\n' "$*" >"$PLAN"
   echo "created $PLAN"
@@ -599,7 +610,7 @@ cmd_stats() {
     l="$(wc -l <"$ARCH" | tr -d ' ')"
     a="$(awk '/^## Areas/ {f = 1; next} f && /^## / {exit} f && /^\| / && !/^\|[- |]+\|$/ && !/^\| *Area *\|/ {c++} END {print c + 0}' "$ARCH")"
     echo "architecture $l lines · areas $a"
-    [ "$l" -le 150 ] || echo "split: $ARCH is $l lines — move the largest area into docs/areas/<area>.md and list it under ## Areas (/ck-code-lite:start does this in EXTEND mode)"
+    [ "$l" -le 150 ] || echo "split: $ARCH is $l lines — move the largest area into _ck-code-lite/docs/areas/<area>.md and list it under ## Areas (/ck-code-lite:start does this in EXTEND mode)"
   fi
 }
 
@@ -759,6 +770,78 @@ cmd_submodules() {
   echo "submodules: ready ($(git submodule status --recursive | wc -l | tr -d ' '))"
 }
 
+# Move a project into _ck-code-lite/ (references/layout.md): the pre-folder lite layout, and the
+# plan, architecture doc and area docs of a one-shot run (.ck-oneshot/, never an issue run's).
+# Every target is checked before anything moves; tracked paths move with git mv, so history
+# follows. --check only reports (PENDING exits 1); --commit commits the moved paths alone.
+cmd_migrate() {
+  need_git
+  local mode=move self
+  self="$(cd "$(dirname "$0")" && pwd -P)/$(basename "$0")"
+  case "${1:-}" in --check) mode=check ;; --commit) mode=commit ;; "") ;; *) die "migrate takes --check or --commit" ;; esac
+  cd "$(git rev-parse --show-toplevel)" || die "cannot enter the repository top"
+  if [ -f tasks/VERSION.md ] || [ -f _ck-code/tasks/VERSION.md ]; then
+    echo "migrate: CKCODE — a ck-code project; /ck-code:migrate moves it"; return 1
+  fi
+  local R=_ck-code-lite pairs="" n=0 bad=0 src dst seen=" " shot="" olds=""
+  pair() { [ -e "$1" ] || return 0; pairs="$pairs$1	$2
+"; }
+  pair tasks/PLAN.md "$R/tasks/PLAN.md"
+  pair docs/ARCHITECTURE.md "$R/docs/ARCHITECTURE.md"
+  pair docs/areas "$R/docs/areas"
+  pair docs/design-system "$R/docs/design-system"
+  pair docs/replica "$R/docs/replica"
+  pair docs/design-brief.md "$R/docs/design-brief.md"
+  if [ -f .ck-oneshot/PLAN.md ] && [ "$(cat .ck-oneshot/mode 2>/dev/null || echo shot)" = shot ]; then
+    [ -f .ck-oneshot/ARCHITECTURE.md ] || { echo "migrate: ONESHOT — .ck-oneshot/ has no ARCHITECTURE.md yet; resume the run (/ck-oneshot:shot) first"; return 1; }
+    CK_LITE_PLAN=.ck-oneshot/PLAN.md CK_LITE_ARCH=.ck-oneshot/ARCHITECTURE.md "$self" check >/dev/null \
+      || { echo "migrate: ONESHOT — .ck-oneshot/PLAN.md has defects; fix them first (CK_LITE_PLAN=.ck-oneshot/PLAN.md ck-lite check)"; return 1; }
+    shot=yes
+    pair .ck-oneshot/PLAN.md "$R/tasks/PLAN.md"
+    pair .ck-oneshot/ARCHITECTURE.md "$R/docs/ARCHITECTURE.md"
+    pair .ck-oneshot/areas "$R/docs/areas"
+  fi
+  [ -n "$pairs" ] || { echo "migrate: CURRENT — nothing to move into $R/"; return 0; }
+  while IFS='	' read -r src dst; do
+    [ -n "$src" ] || continue
+    n=$((n + 1))
+    if [ -e "$dst" ]; then echo "CONFLICT $src → $dst (already exists)"; bad=$((bad + 1))
+    else case "$seen" in *" $dst "*) echo "CONFLICT $src → $dst (two sources)"; bad=$((bad + 1)) ;; esac; fi
+    seen="$seen$dst "
+    [ "$mode" != check ] || echo "MOVE $src → $dst"
+  done <<PAIRS
+$pairs
+PAIRS
+  if [ "$bad" -gt 0 ]; then echo "migrate: CONFLICT — $bad target(s) taken, nothing moved; merge them by hand"; return 1; fi
+  if [ "$mode" = check ]; then echo "migrate: PENDING — $n path(s) to move into $R/"; return 1; fi
+  while IFS='	' read -r src dst; do
+    [ -n "$src" ] || continue
+    mkdir -p "$(dirname "$dst")" || die "cannot create $(dirname "$dst")"
+    if [ -n "$(git ls-files -- "$src" | head -n 1)" ]; then
+      git mv -k -- "$src" "$dst"
+      [ ! -e "$src" ] || [ -e "$dst" ] || mv -- "$src" "$dst" || die "cannot move $src"
+      olds="$olds$src
+"
+    else mv -- "$src" "$dst" || die "cannot move $src"; fi
+    echo "moved $src → $dst"
+  done <<PAIRS
+$pairs
+PAIRS
+  [ -z "$shot" ] || rm -rf .ck-oneshot
+  rmdir tasks docs 2>/dev/null
+  if [ "$mode" = commit ]; then
+    git add -A -- "$R" || die "git add $R failed"   # an untracked plan (a fresh one, a one-shot run) moves too
+    local paths=("$R")
+    while IFS= read -r src; do [ -z "$src" ] || paths+=("$src"); done <<OLDS
+$olds
+OLDS
+    git commit -q -m "chore: move ck-code-lite files into $R/" -- "${paths[@]}" \
+      || die "commit failed — the files are moved; commit them yourself"
+    echo "committed $(git rev-parse --short HEAD)"
+  fi
+  echo "migrate: DONE — $n path(s) now under $R/"
+}
+
 case "${1:-}" in
   open) shift; cmd_open "$@" ;;
   show) shift; cmd_show "$@" ;;
@@ -784,6 +867,7 @@ case "${1:-}" in
   retire) shift; cmd_retire "$@" ;;
   sweep) shift; cmd_sweep "$@" ;;
   submodules) shift; cmd_submodules "$@" ;;
-  -h|--help|"") sed -n '3,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  migrate) shift; cmd_migrate "$@" ;;
+  -h|--help|"") sed -n '3,39p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) die "unknown command: $1 (ck-lite --help)" ;;
 esac

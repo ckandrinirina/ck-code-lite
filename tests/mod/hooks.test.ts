@@ -5,41 +5,41 @@ function project(on: On, files: string[], cwd = "/p") {
   on("session.cwd", () => ({ value: cwd }));
   on("fs.exists", (_$, e) => ({ value: files.includes(e.path) }));
 }
-const LITE = ["/p/.git", "/p/tasks", "/p/tasks/PLAN.md"];
+const LITE = ["/p/.git", "/p/tasks", "/p/_ck-code-lite/tasks/PLAN.md"];
 // Stamped: ck-code's, even with a lite plan left in it.
 const CODE = [
   "/p/.git",
   "/p/tasks",
   "/p/docs",
-  "/p/tasks/VERSION.md",
-  "/p/tasks/PLAN.md",
-  "/p/docs/architecture",
+  "/p/_ck-code/tasks/VERSION.md",
+  "/p/_ck-code-lite/tasks/PLAN.md",
+  "/p/_ck-code/docs/architecture",
 ];
 
-test("a hand write of tasks/PLAN.md is refused in a lite project", async ($, on) => {
+test("a hand write of _ck-code-lite/tasks/PLAN.md is refused in a lite project", async ($, on) => {
   project(on, LITE);
   on("tool.call", () => ({ result: "written" }));
   const r = await $.tool.call({
     tool: "Edit",
-    file_path: "/p/tasks/PLAN.md",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
     old_string: "a",
     new_string: "b",
   });
   expect(JSON.stringify(r)).toContain("ck-lite");
 });
 
-test("a half-migrated project (a lite plan beside an unstamped docs/architecture/) stays lite", async ($, on) => {
+test("a half-migrated project (a lite plan beside an unstamped _ck-code/docs/architecture/) stays lite", async ($, on) => {
   project(on, [
     "/p/.git",
     "/p/tasks",
     "/p/docs",
-    "/p/tasks/PLAN.md",
-    "/p/docs/architecture",
+    "/p/_ck-code-lite/tasks/PLAN.md",
+    "/p/_ck-code/docs/architecture",
   ]);
   on("tool.call", () => ({ result: "written" }));
   const r = await $.tool.call({
     tool: "Write",
-    file_path: "/p/tasks/PLAN.md",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
     content: "x",
   });
   expect(JSON.stringify(r)).toContain("ck-lite");
@@ -50,20 +50,20 @@ test("a shell cd into a subfolder keeps the guard on the project root, and only 
   on("tool.call", () => ({ result: "written" }));
   const plan = await $.tool.call({
     tool: "Write",
-    file_path: "/p/tasks/PLAN.md",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
     content: "x",
   });
   expect(JSON.stringify(plan)).toContain("ck-lite");
   const worktree = await $.tool.call({
     tool: "Edit",
-    file_path: "/p/.claude/worktrees/t-03/tasks/PLAN.md",
+    file_path: "/p/.claude/worktrees/t-03/_ck-code-lite/tasks/PLAN.md",
     old_string: "a",
     new_string: "b",
   });
   expect(JSON.stringify(worktree)).toContain("ck-lite");
   const other = await $.tool.call({
     tool: "Write",
-    file_path: "/elsewhere/tasks/PLAN.md",
+    file_path: "/elsewhere/_ck-code-lite/tasks/PLAN.md",
     content: "x",
   });
   expect(JSON.stringify(other)).toContain("written");
@@ -88,7 +88,7 @@ test("the same write runs in a full ck-code project, which owns its own rules", 
   on("tool.call", () => ({ result: "written" }));
   const r = await $.tool.call({
     tool: "Write",
-    file_path: "/p/tasks/PLAN.md",
+    file_path: "/p/_ck-code-lite/tasks/PLAN.md",
     content: "x",
   });
   expect(JSON.stringify(r)).toContain("written");

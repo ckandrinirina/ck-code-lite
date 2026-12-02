@@ -1,8 +1,8 @@
-# tasks/PLAN.md — the format contract
+# _ck-code-lite/tasks/PLAN.md — the format contract
 
 One flat file holds every task. There is no generator, no index, no per-task file. The
 format below is a contract, and `ck-lite` (`bin/`) is the only thing that reads or writes it:
-no skill ever `Read`s or `Edit`s `tasks/PLAN.md`.
+no skill ever `Read`s or `Edit`s `_ck-code-lite/tasks/PLAN.md`.
 
 ## Shape
 
@@ -53,7 +53,7 @@ written in one place and not the other is a corrupt plan; `ck-lite check` finds 
 
 ## Every access goes through `ck-lite`
 
-`tasks/PLAN.md` grows without bound and every task ever written stays in it. `ck-lite` parses
+`_ck-code-lite/tasks/PLAN.md` grows without bound and every task ever written stays in it. `ck-lite` parses
 the whole file in a pipe and prints only what was asked, so **a caller's cost tracks open work,
 not project age** — a plan with 400 done tasks and 3 open ones costs what a 3-task plan does.
 

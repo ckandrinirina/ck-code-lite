@@ -34,10 +34,10 @@ facts suggest, confirmed in 2.3.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d tasks/VERSION.md docs/architecture tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — `tasks/VERSION.md` listed, or `docs/architecture` listed without
-`tasks/PLAN.md` — is ck-code's. [Redirect](../../references/plugin-redirect.md) before any read,
+A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
+`PLAN.md` — is ck-code's. [Redirect](../../references/plugin-redirect.md) before any read,
 write or command:
 
 - `ck-code:release`, with the same argument

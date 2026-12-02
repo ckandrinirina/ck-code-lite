@@ -20,7 +20,7 @@ lacks(){ case "$3" in *"$2"*) bad "$1" "expected NOT to contain: $2"$'\n'"got: $
 eq()   { [ "$2" = "$3" ] && ok "$1" || bad "$1" "expected: $2"$'\n'"got:      $3"; }
 
 fresh() {  # new git project in $P, cwd moved there
-  P="$WORK/$1"; mkdir -p "$P/docs" && cd "$P" && git init -q . && git config user.email t@t && git config user.name t
+  P="$WORK/$1"; mkdir -p "$P/_ck-code-lite/docs" && cd "$P" && git init -q . && git config user.email t@t && git config user.name t
 }
 
 task() {  # id title size needs files
@@ -30,22 +30,22 @@ task() {  # id title size needs files
 # ---- init / add / next-id ------------------------------------------------------
 echo "=== plan writes ==="
 fresh plan
-has "init: creates the plan" "created tasks/PLAN.md" "$(ck-lite init 'Word count CLI' 2>&1)"
+has "init: creates the plan" "created _ck-code-lite/tasks/PLAN.md" "$(ck-lite init 'Word count CLI' 2>&1)"
 has "init: refuses an existing plan" "already exists" "$(ck-lite init again 2>&1)"
 eq  "next-id: empty plan starts at T-01" "T-01" "$(ck-lite next-id)"
 out="$( { task T-01 "Count words" S — "src/count.js, test/count.test.js"
           task T-02 "Missing file error" S T-01 "src/count.js"
           task T-03 "JSON flag" M — "src/cli.js"; } | ck-lite add 2>&1)"
 has "add: reports the range" "added 3 tasks (T-01 … T-03)" "$out"
-eq  "add: a table row per task" "3" "$(grep -c '^| T-' tasks/PLAN.md)"
-eq  "add: rows land inside the table, before the sections" "| T-03 | JSON flag | todo | M | — |" "$(sed -n 7p tasks/PLAN.md)"
+eq  "add: a table row per task" "3" "$(grep -c '^| T-' _ck-code-lite/tasks/PLAN.md)"
+eq  "add: rows land inside the table, before the sections" "| T-03 | JSON flag | todo | M | — |" "$(sed -n 7p _ck-code-lite/tasks/PLAN.md)"
 eq  "next-id: continues from the highest" "T-04" "$(ck-lite next-id)"
 has "add: refuses an existing ID" "T-02 already exists" "$(task T-02 Dup S — x | ck-lite add 2>&1)"
 has "add: refuses an unknown needs" "needs T-77, which does not exist" "$(task T-04 X S T-77 x | ck-lite add 2>&1)"
 has "add: refuses size L" "size must be S or M" "$(task T-04 X L — x | ck-lite add 2>&1)"
-eq  "add: a refused batch writes nothing" "3" "$(grep -c '^| T-' tasks/PLAN.md)"
+eq  "add: a refused batch writes nothing" "3" "$(grep -c '^| T-' _ck-code-lite/tasks/PLAN.md)"
 has "add: a single task" "added T-04" "$(task T-04 "Stdin input" S "T-01, T-03" "src/cli.js" | ck-lite add 2>&1)"
-eq  "add: multi-needs row keeps its spacing" "| T-04 | Stdin input | todo | S | T-01, T-03 |" "$(grep '^| T-04' tasks/PLAN.md)"
+eq  "add: multi-needs row keeps its spacing" "| T-04 | Stdin input | todo | S | T-01, T-03 |" "$(grep '^| T-04' _ck-code-lite/tasks/PLAN.md)"
 has "check: a freshly built plan is clean" "OK — 4 tasks" "$(ck-lite check)"
 
 # ---- reads ---------------------------------------------------------------------
@@ -65,7 +65,7 @@ lacks "criteria: other tasks excluded" "Missing file" "$out"
 # ---- status writes ---------------------------------------------------------------
 echo "=== status writes ==="
 eq  "set: moves both lines" "T-01: todo → doing" "$(ck-lite set doing T-01)"
-eq  "set: the meta line moved too" "1" "$(grep -c '^T-01 · status: doing' tasks/PLAN.md)"
+eq  "set: the meta line moved too" "1" "$(grep -c '^T-01 · status: doing' _ck-code-lite/tasks/PLAN.md)"
 has "set: refuses an unknown status" "status must be one of" "$(ck-lite set finished T-01 2>&1)"
 has "set: refuses a missing ID" "T-99 is not in the plan" "$(ck-lite set "done" T-99 2>&1)"
 has "note: opens a Notes block" "note added" "$(ck-lite note T-01 'first finding')"
@@ -75,7 +75,7 @@ eq  "note: both lines kept, in order" "first finding|second finding" "$(ck-lite 
 has "files: appends new paths only" "files +1" "$(ck-lite files T-01 src/count.js src/util.js)"
 has "done: ticks, appends, flips" "T-01: doing → done · ticked 2 · files +1" "$(ck-lite "done" T-01 src/extra.js)"
 eq  "done: no unticked box left" "0" "$(ck-lite show T-01 | grep -c '^- \[ \]')"
-eq  "done: files line is clean" "T-01 · status: done · size: S · needs: — · files: src/count.js, test/count.test.js, src/util.js, src/extra.js" "$(grep '^T-01 · ' tasks/PLAN.md)"
+eq  "done: files line is clean" "T-01 · status: done · size: S · needs: — · files: src/count.js, test/count.test.js, src/util.js, src/extra.js" "$(grep '^T-01 · ' _ck-code-lite/tasks/PLAN.md)"
 out="$(ck-lite open)"
 eq  "open: done tasks never listed" "0" "$(printf '%s\n' "$out" | grep -c '^T-01 ')"
 has "open: a need that is done is satisfied" "T-02 todo READY" "$out"
@@ -85,7 +85,7 @@ ck-lite note T-02 'path C:\new and \d+' >/dev/null
 eq  "note: backslashes kept literally" "1" "$(ck-lite show T-02 | grep -cF 'C:\new and \d+')"
 printf '## T-05 Table in body\n\nT-05 · status: todo · size: S · needs: — · files: x\n\n### Acceptance\n- [ ] renders\n\n| a | b |\n|---|---|\n| 1 | 2 |\n' | ck-lite add >/dev/null
 task T-06 "After a table" S — y | ck-lite add >/dev/null
-eq  "add: rows go to the leading table, never a body table" "| T-06 | After a table | todo | S | — |" "$(sed -n 10p tasks/PLAN.md)"
+eq  "add: rows go to the leading table, never a body table" "| T-06 | After a table | todo | S | — |" "$(sed -n 10p _ck-code-lite/tasks/PLAN.md)"
 has "check: still clean after a body table" "OK — 6 tasks" "$(ck-lite check)"
 
 # ---- waves -----------------------------------------------------------------------
@@ -105,10 +105,10 @@ has "waves: CK_LITE_WIDTH widens a wave" "waves 1 · scheduled 6 · width cap 8"
 has "waves: a bad CK_LITE_WIDTH falls back to 4" "width cap 4" "$(CK_LITE_WIDTH=x ck-lite waves --all)"
 fresh cyc; ck-lite init C >/dev/null
 has "add: refuses a cycle" "on a dependency cycle" "$( { task T-01 A S T-02 a; task T-02 B S T-01 b; } | ck-lite add 2>&1)"
-eq  "add: a refused cycle writes nothing" "0" "$(grep -c '^| T-' tasks/PLAN.md)"
+eq  "add: a refused cycle writes nothing" "0" "$(grep -c '^| T-' _ck-code-lite/tasks/PLAN.md)"
 { printf '# PLAN — C\n\n| ID | Title | Status | Size | Needs |\n|---|---|---|---|---|\n'
   printf '| T-01 | A | todo | S | T-02 |\n| T-02 | B | todo | S | T-01 |\n\n'
-  task T-01 A S T-02 a; task T-02 B S T-01 b; } >tasks/PLAN.md
+  task T-01 A S T-02 a; task T-02 B S T-01 b; } >_ck-code-lite/tasks/PLAN.md
 has "check: finds a dependency cycle" "on a dependency cycle" "$(ck-lite check)"
 has "waves: a cycle is unschedulable" "dependency cycle" "$(ck-lite waves --all)"
 
@@ -137,12 +137,12 @@ eq  "waves --next --group: first wave of the group" "T-04" "$(ck-lite waves --ne
 has "waves --group with no name: detects the next group" "Group auth (detected)" "$(ck-lite waves --group)"
 eq  "waves --next --group with no name: IDs only" "T-01" "$(ck-lite waves --next --group)"
 has "waves --group: an unknown group is refused" "no group named nope" "$(ck-lite waves --group nope 2>&1)"
-has "group: tags a task before files:" "needs: — · group: misc · files: src/l" "$(ck-lite group misc T-06 >/dev/null; grep '^T-06' tasks/PLAN.md)"
-has "group: retags in place" "needs: — · group: other · files: src/l" "$(ck-lite group other T-06 >/dev/null; grep '^T-06' tasks/PLAN.md)"
-lacks "group -: removes the tag" "group:" "$(ck-lite group - T-06 >/dev/null; grep '^T-06' tasks/PLAN.md)"
+has "group: tags a task before files:" "needs: — · group: misc · files: src/l" "$(ck-lite group misc T-06 >/dev/null; grep '^T-06' _ck-code-lite/tasks/PLAN.md)"
+has "group: retags in place" "needs: — · group: other · files: src/l" "$(ck-lite group other T-06 >/dev/null; grep '^T-06' _ck-code-lite/tasks/PLAN.md)"
+lacks "group -: removes the tag" "group:" "$(ck-lite group - T-06 >/dev/null; grep '^T-06' _ck-code-lite/tasks/PLAN.md)"
 has "group: refuses a name that is not a slug" "lowercase letters" "$(ck-lite group 'Big Auth' T-06 2>&1)"
 has "group: refuses the reserved linked- prefix" "reserved" "$(ck-lite group linked-x T-06 2>&1)"
-has "group: files and done keep the tag" "group: auth · files: src/login, src/x" "$(ck-lite files T-02 src/x >/dev/null; grep '^T-02' tasks/PLAN.md)"
+has "group: files and done keep the tag" "group: auth · files: src/login, src/x" "$(ck-lite files T-02 src/x >/dev/null; grep '^T-02' _ck-code-lite/tasks/PLAN.md)"
 has "add: refuses a group that is not a slug" "group \"Bad\"" "$(gtask T-07 Bad — src/b Bad | ck-lite add 2>&1)"
 ck-lite set "done" T-01 >/dev/null; ck-lite set doing T-02 >/dev/null
 has "waves --group: a doing need leaves the rest unschedulable" "Unschedulable T-03 — needs T-02 (doing)" "$(ck-lite waves --group auth)"
@@ -156,18 +156,57 @@ has "check: a tagged plan is clean" "OK — 6 tasks" "$(ck-lite check)"
 # ---- corruption ---------------------------------------------------------------------
 echo "=== corruption ==="
 fresh bad; ck-lite init B >/dev/null; task T-01 A S — a | ck-lite add >/dev/null
-sed -i.bak 's/^T-01 · status: todo/T-01 · status: doing/' tasks/PLAN.md
+sed -i.bak 's/^T-01 · status: todo/T-01 · status: doing/' _ck-code-lite/tasks/PLAN.md
 has "check: table and meta disagree" "table says todo, meta line says doing" "$(ck-lite check)"
 has "open: a disagreeing task is CORRUPT" "CORRUPT" "$(ck-lite open)"
 has "set: refuses to write a corrupt task" "corrupt plan" "$(ck-lite set "done" T-01 2>&1)"
 ck-lite check >/dev/null; eq "check: exit 1 on a defect" "1" "$?"
 
+# ---- migrate: the old layout and a one-shot run move into _ck-code-lite/ ------------
+echo "=== migrate ==="
+fresh mig; rm -rf _ck-code-lite; mkdir -p tasks docs/areas
+CK_LITE_PLAN=tasks/PLAN.md ck-lite init Old >/dev/null
+task T-01 "Bill" S — "src/billing/a.ts" | CK_LITE_PLAN=tasks/PLAN.md ck-lite add >/dev/null
+printf '# A\n\n## Areas\n\n| Area | Doc | Paths |\n|---|---|---|\n| billing | docs/areas/billing.md | src/billing/ |\n' >docs/ARCHITECTURE.md
+echo "# billing area" >docs/areas/billing.md; echo own >docs/notes.md
+git add -A && git commit -qm old
+has "migrate: an old-layout plan is refused, never read in place" "old layout" "$(ck-lite open 2>&1)"
+has "migrate: init refuses beside an old-layout plan" "old layout" "$(ck-lite init X 2>&1)"
+out="$(ck-lite migrate --check)"; rc=$?
+has "migrate --check: lists each move" "MOVE docs/areas → _ck-code-lite/docs/areas" "$out"
+eq  "migrate --check: PENDING exits 1" "1" "$rc"
+eq  "migrate --check: moves nothing" "PLAN.md" "$(ls tasks)"
+has "migrate --commit: done" "DONE — 3 path(s)" "$(ck-lite migrate --commit)"
+has "migrate: history follows (a rename)" "rename {tasks => _ck-code-lite/tasks}/PLAN.md (100%)" "$(git show -M --summary --format= HEAD)"
+eq  "migrate: the project's own docs stay" "notes.md" "$(ls docs)"
+eq  "migrate: no tasks/ left" "" "$(ls -d tasks 2>/dev/null)"
+eq  "migrate: the commit is clean" "" "$(git status --porcelain)"
+has "migrate: a moved table's docs/areas path still resolves" "# billing area" "$(ck-lite context T-01)"
+has "migrate: a second run is CURRENT" "CURRENT" "$(ck-lite migrate)"
+fresh shot; rm -rf _ck-code-lite; git commit -q --allow-empty -m init; mkdir -p .ck-oneshot/areas
+CK_LITE_PLAN=.ck-oneshot/PLAN.md ck-lite init Shot >/dev/null; echo "# A" >.ck-oneshot/ARCHITECTURE.md; echo u >.ck-oneshot/areas/ui.md; echo d >.ck-oneshot/digest.md
+echo issues >.ck-oneshot/mode
+has "migrate: an issue run is never taken over" "CURRENT" "$(ck-lite migrate)"
+rm .ck-oneshot/mode
+has "migrate: a one-shot run is taken over" "DONE — 3 path(s)" "$(ck-lite migrate --commit)"
+eq  "migrate: the run's own state is removed" "" "$(ls -d .ck-oneshot 2>/dev/null)"
+eq  "migrate: the take-over is committed" "_ck-code-lite/docs/ARCHITECTURE.md|_ck-code-lite/docs/areas/ui.md|_ck-code-lite/tasks/PLAN.md" "$(git show --name-only --format= HEAD | paste -sd'|' -)"
+fresh untracked; rm -rf _ck-code-lite; git commit -q --allow-empty -m init; mkdir tasks; CK_LITE_PLAN=tasks/PLAN.md ck-lite init U >/dev/null
+has "migrate --commit: an untracked plan is committed too" "DONE" "$(ck-lite migrate --commit 2>&1)"
+eq  "migrate --commit: nothing left untracked" "" "$(git status --porcelain)"
+fresh clash; mkdir -p tasks _ck-code-lite/tasks; : >tasks/PLAN.md; : >_ck-code-lite/tasks/PLAN.md
+out="$(ck-lite migrate)"; rc=$?
+has "migrate: a taken target is a CONFLICT" "CONFLICT tasks/PLAN.md" "$out"
+eq  "migrate: a CONFLICT exits 1 and moves nothing" "1 PLAN.md" "$rc $(ls tasks)"
+fresh ckc; mkdir -p tasks; : >tasks/VERSION.md; : >tasks/PLAN.md
+has "migrate: a ck-code project is left to ck-code" "CKCODE" "$(ck-lite migrate)"
+
 # ---- context / areas ----------------------------------------------------------------
 echo "=== context ==="
 fresh ctx; ck-lite init X >/dev/null
 { task T-01 "Bill" S — "src/billing/charge.ts"; task T-02 "Login" S — "src/auth/login.ts"; task T-03 "Bare" S — —; } | ck-lite add >/dev/null
-mkdir -p docs/areas
-cat >docs/ARCHITECTURE.md <<'EOF'
+mkdir -p _ck-code-lite/docs/areas
+cat >_ck-code-lite/docs/ARCHITECTURE.md <<'EOF'
 # ARCHITECTURE — X
 
 ## Commands
@@ -179,20 +218,20 @@ cat >docs/ARCHITECTURE.md <<'EOF'
 
 | Area | Doc | Paths |
 |---|---|---|
-| billing | docs/areas/billing.md | src/billing/, test/billing/ |
-| auth | docs/areas/auth.md | src/auth/ |
+| billing | _ck-code-lite/docs/areas/billing.md | src/billing/, test/billing/ |
+| auth | _ck-code-lite/docs/areas/auth.md | src/auth/ |
 EOF
-echo "# billing area" >docs/areas/billing.md
+echo "# billing area" >_ck-code-lite/docs/areas/billing.md
 out="$(ck-lite context T-01)"
-has "context: core doc" "== docs/ARCHITECTURE.md" "$out"
+has "context: core doc" "== _ck-code-lite/docs/ARCHITECTURE.md" "$out"
 has "context: the matching area doc" "# billing area" "$out"
 has "context: the task section" "== task T-01" "$out"
-lacks "context: other areas skipped" "== docs/areas/auth.md" "$out"
+lacks "context: other areas skipped" "== _ck-code-lite/docs/areas/auth.md" "$out"
 has "context: a listed doc that is missing is flagged" "missing" "$(ck-lite context T-02)"
 has "context: no files lists the areas" "none matched" "$(ck-lite context T-03)"
 eq  "commands: the ## Commands lines" "test: pnpm run test|test-one: pnpm run test -- {files}|build: (none)" "$(ck-lite commands | paste -sd'|' -)"
 has "stats: areas counted" "areas 2" "$(ck-lite stats)"
-out="$(cd /tmp && CK_LITE_PLAN="$P/tasks/PLAN.md" CK_LITE_ARCH="$P/docs/ARCHITECTURE.md" ck-lite context T-01)"
+out="$(cd /tmp && CK_LITE_PLAN="$P/_ck-code-lite/tasks/PLAN.md" CK_LITE_ARCH="$P/_ck-code-lite/docs/ARCHITECTURE.md" ck-lite context T-01)"
 has "context: env paths from another directory find the area doc" "# billing area" "$out"
 out="$(cd /tmp && ck-lite --root "$P" context T-01)"
 has "context: --root from another directory finds the section" "T-01" "$out"
@@ -317,39 +356,39 @@ lacks "qa run: CK_QA_DOCKER=0 prints no Docker line" "Docker" "$(CK_QA_DOCKER=0 
 # ---- hardening (1.0.1 audit regressions) ------------------------------------------------
 echo "=== hardening ==="
 fresh hard; ck-lite init H >/dev/null; task T-01 A S — a | ck-lite add >/dev/null
-before="$(cat tasks/PLAN.md)"
+before="$(cat _ck-code-lite/tasks/PLAN.md)"
 has "add: a | in a title is refused" "title contains |" "$(task T-02 'a | b' S — b | ck-lite add 2>&1)"
 has "add: a body row forging another task is refused" "looks like a plan row" "$( { task T-02 B S — b; printf '| T-01 | x | todo | S | — |\n'; } | ck-lite add 2>&1)"
 has "add: a task needing itself is refused" "needs itself" "$(task T-02 B S T-02 b | ck-lite add 2>&1)"
 has "add: an over-padded ID is refused" "over-padded" "$(task T-002 B S — b | ck-lite add 2>&1)"
-eq  "add: refused batches leave the plan byte-identical" "$before" "$(cat tasks/PLAN.md)"
-eq  "add: no temp files left behind" "PLAN.md" "$(ls tasks)"
+eq  "add: refused batches leave the plan byte-identical" "$before" "$(cat _ck-code-lite/tasks/PLAN.md)"
+eq  "add: no temp files left behind" "PLAN.md" "$(ls _ck-code-lite/tasks)"
 ck-lite note T-01 "$(printf 'line one\n## T-02 forged')" >/dev/null
 has "note: a newline cannot forge a header" "ck-lite check: OK" "$(ck-lite check)"
 ck-lite files T-01 "docs/Read Me.md" >/dev/null
-has "files: a path with a space stays one path" "files: a, docs/Read Me.md" "$(cat tasks/PLAN.md)"
+has "files: a path with a space stays one path" "files: a, docs/Read Me.md" "$(cat _ck-code-lite/tasks/PLAN.md)"
 { for i in 02 03 04 05 06 07; do task "T-$i" "T$i" S — "f$i"; done; } | ck-lite add >/dev/null
 for i in 02 03 04 05 06 07; do ck-lite set doing "T-$i" >/dev/null & done; wait
-eq  "set: concurrent writes all land" "6" "$(grep -c '^T-0[2-7] · status: doing' tasks/PLAN.md)"
-eq  "set: no lock left behind" "" "$(ls -d tasks/PLAN.md.lock 2>/dev/null)"
-chmod 644 tasks/PLAN.md; ck-lite note T-01 "mode probe" >/dev/null
-eq  "writes keep the plan's file mode" "-rw-r--r--" "$(ls -l tasks/PLAN.md | cut -c1-10)"
+eq  "set: concurrent writes all land" "6" "$(grep -c '^T-0[2-7] · status: doing' _ck-code-lite/tasks/PLAN.md)"
+eq  "set: no lock left behind" "" "$(ls -d _ck-code-lite/tasks/PLAN.md.lock 2>/dev/null)"
+chmod 644 _ck-code-lite/tasks/PLAN.md; ck-lite note T-01 "mode probe" >/dev/null
+eq  "writes keep the plan's file mode" "-rw-r--r--" "$(ls -l _ck-code-lite/tasks/PLAN.md | cut -c1-10)"
 has "show: an unknown ID exits 1" "rc=1" "$(ck-lite show T-42 >/dev/null 2>&1; echo "rc=$?")"
 has "waves: a repeated ID is scheduled once" "scheduled 1" "$(ck-lite waves T-01 T-01)"
 ck-lite set todo T-06 >/dev/null; task T-08 E S T-06 e | ck-lite add >/dev/null
 has "drop: refuses a task another needs" "T-08 needs T-06" "$(ck-lite drop T-06 2>&1)"
 has "drop: refuses a doing task" "only a todo or blocked" "$(ck-lite drop T-02 2>&1)"
 has "drop: removes a todo task" "T-08: dropped" "$(ck-lite drop T-08)"
-eq  "drop: row and section are gone" "0" "$(grep -c 'T-08' tasks/PLAN.md)"
+eq  "drop: row and section are gone" "0" "$(grep -c 'T-08' _ck-code-lite/tasks/PLAN.md)"
 has "drop: the plan stays valid" "ck-lite check: OK" "$(ck-lite check)"
 mkdir -p src/deep; has "reads work from a subdirectory" "T-01" "$(cd src/deep && ck-lite show T-01)"
-printf '## Commands\n\n- test: npm test\n- test:unit: npm run unit\n- e2e: npx playwright test\n' >docs/ARCHITECTURE.md
+printf '## Commands\n\n- test: npm test\n- test:unit: npm run unit\n- e2e: npx playwright test\n' >_ck-code-lite/docs/ARCHITECTURE.md
 has "commands: keeps labels with digits and colons" "test:unit: npm run unit" "$(ck-lite commands)"
 has "commands: keeps a hyphen-free short label" "e2e: npx playwright test" "$(ck-lite commands)"
 fresh crlf; ck-lite init W >/dev/null; task T-01 A S — a | ck-lite add >/dev/null
-sed -i.bak 's/$/'"$(printf '\r')"'/' tasks/PLAN.md; rm -f tasks/PLAN.md.bak
+sed -i.bak 's/$/'"$(printf '\r')"'/' _ck-code-lite/tasks/PLAN.md; rm -f _ck-code-lite/tasks/PLAN.md.bak
 ck-lite files T-01 b >/dev/null
-has "crlf: a write produces a clean files: list" "files: a, b" "$(cat tasks/PLAN.md)"
+has "crlf: a write produces a clean files: list" "files: a, b" "$(cat _ck-code-lite/tasks/PLAN.md)"
 has "crlf: the plan stays valid" "ck-lite check: OK" "$(ck-lite check)"
 has "crlf: criteria come out without CR" "- [ ] A works|" "$(ck-lite criteria T-01 | sed -n 2p | tr '\r' '#')|"
 fresh wt2; echo x >x; git add x; git commit -qm x; git branch -M main
@@ -362,20 +401,20 @@ has "try-merge: staged work survives" "A  keep.txt" "$(git status --porcelain)"
 has "try-merge: a missing branch is a usage error" "no branch or commit" "$(ck-lite try-merge task/nope 2>&1)"
 fresh mono; mkdir -p app/src; ( cd app && ck-lite init M >/dev/null && task T-01 A S — a | ck-lite add >/dev/null )
 has "monorepo: a subfolder project keeps its own plan" "## T-01 A" "$(cd app/src && ck-lite show T-01)"
-eq  "monorepo: init in the subfolder wrote no plan at the top" "" "$(ls tasks 2>/dev/null)"
+eq  "monorepo: init in the subfolder wrote no plan at the top" "" "$(ls _ck-code-lite/tasks 2>/dev/null)"
 fresh lockp; ck-lite init L >/dev/null; task T-01 A S — a | ck-lite add >/dev/null
-ln -s 99999 tasks/PLAN.md.lock
+ln -s 99999 _ck-code-lite/tasks/PLAN.md.lock
 for i in 1 2 3 4 5 6; do ck-lite note T-01 "n$i" >/dev/null & done; wait
-eq  "lock: a dead holder is taken over by exactly one waiter" "6" "$(grep -c '^- .*: n[1-6]$' tasks/PLAN.md)"
+eq  "lock: a dead holder is taken over by exactly one waiter" "6" "$(grep -c '^- .*: n[1-6]$' _ck-code-lite/tasks/PLAN.md)"
 fresh wt3; printf 'out/\n' >.gitignore; echo x >x; git add .; git commit -qm x; git branch -M main
 git worktree add -q -b task/o "$WORK/wt-o" 2>/dev/null; mkdir "$WORK/wt-o/out"; echo b >"$WORK/wt-o/out/bin"
 has "retire: ignored build output does not block" "retired task/o" "$(ck-lite retire main task/o)"
 git checkout -q -b task/d; echo d >>x; git commit -qam d; git checkout -q main; echo local >>x
 has "try-merge: a dirty path the branch changes is DIRTY" "DIRTY task/d" "$(ck-lite try-merge task/d)"
 git checkout -q -- x
-fresh qa2; mkdir tasks; echo p >tasks/PLAN.md; echo a >a.py; git add .; git commit -qm init
+fresh qa2; mkdir -p _ck-code-lite/tasks; echo p >_ck-code-lite/tasks/PLAN.md; echo a >a.py; git add .; git commit -qm init
 QA2() { TMPDIR="$QT" ck-lite-qa "$@" 2>&1; }
-QA2 run T-01 test='true' >/dev/null; echo more >>tasks/PLAN.md
+QA2 run T-01 test='true' >/dev/null; echo more >>_ck-code-lite/tasks/PLAN.md
 has "qa --reuse: a plan-only change keeps the stamp" "test: REUSED" "$(QA2 run T-01 --reuse test='true')"
 mkdir -p __pycache__; echo b >__pycache__/a.cpython.pyc
 has "qa --reuse: bytecode is not a code change" "test: REUSED" "$(QA2 run T-01 --reuse test='true')"
@@ -410,7 +449,7 @@ has "qa deadline: the timed-out run reports FAIL" "ck-lite-qa: FAIL — t" "$QA_
 echo "=== ck-lite-qa lane ==="
 LN="$(mktemp -d)"; LN="$(cd "$LN" && pwd -P)"; mkdir "$LN/repo" "$LN/tmp"
 ( cd "$LN/repo" && git init -q -b main && git config user.email s@s && git config user.name s \
-  && mkdir -p tasks src && echo plan >tasks/PLAN.md && echo v1 >src/v && git add -A && git commit -qm one && git checkout -qb task/T-01-x )
+  && mkdir -p _ck-code-lite/tasks src && echo plan >_ck-code-lite/tasks/PLAN.md && echo v1 >src/v && git add -A && git commit -qm one && git checkout -qb task/T-01-x )
 LQ() { ( cd "$LN/repo" && TMPDIR="$LN/tmp" CK_QA_LANE_DIR="$LN/lanes" CK_QA_DOCKER=0 ck-lite-qa "$@" 2>&1 ); }
 has "lane gate: no run yet is NONE" "gate NONE" "$(LQ gate --base auto)"
 echo wip >"$LN/repo/src/v"
@@ -422,7 +461,7 @@ has "lane gate: a running run is PENDING" "gate PENDING — T-01" "$(LQ gate --b
 has "lane: checks the working copy as it stood" "ck-lite-qa: PASS" "$(LQ wait T-01 --end)"
 has "lane: --base auto is where the branch left the trunk" "from $(git -C "$LN/repo" rev-parse main)" "$(cat "$LN"/tmp/ck-lite-*-T-01-s.log)"
 has "lane gate: later code is UNCHECKED once committed" "gate UNCHECKED" "$(cd "$LN/repo" && git commit -qam later; LQ gate --base auto)"
-( cd "$LN/repo" && echo wip >src/v && echo finished >tasks/PLAN.md && git commit -qam same )
+( cd "$LN/repo" && echo wip >src/v && echo finished >_ck-code-lite/tasks/PLAN.md && git commit -qam same )
 has "lane gate: the checked content, committed, is GREEN whatever the plan says" "gate GREEN" "$(LQ gate --base auto)"
 LQ start T-02 --base auto test='exit 1' >/dev/null; LQ wait T-02 --end >/dev/null; rc=$?
 eq "lane wait --end: a red run exits 1" 1 "$rc"
@@ -441,8 +480,8 @@ has "sandbox run: waits in the foreground for its result" "ck-lite-qa: PASS" "$(
 has "sandbox start: runs in the foreground" "FINISHED — S-02" "$(SBQ start S-02 test='true')"
 has "sandbox start: its result is there at once" "ck-lite-qa: PASS" "$(SBQ wait S-02 --end)"
 eq "sandbox start: in the checkout, no lane worktree" "1" "$(git -C "$LN/repo" worktree list | wc -l | tr -d ' ')"
-# a fresh `start` leaves docs/ARCHITECTURE.md untracked: not code, as for the gate
-mkdir -p "$LN/repo/docs" && echo arch >"$LN/repo/docs/ARCHITECTURE.md" && echo notes >"$LN/repo/NOTES.md"
+# a fresh `start` leaves _ck-code-lite/docs/ARCHITECTURE.md untracked: not code, as for the gate
+mkdir -p "$LN/repo/_ck-code-lite/docs" && echo arch >"$LN/repo/_ck-code-lite/docs/ARCHITECTURE.md" && echo notes >"$LN/repo/NOTES.md"
 SBQ start S-03 test='true' >/dev/null
 has "sandbox start: untracked docs and .md files are not a moved checkout" "ck-lite-qa: PASS" "$(SBQ wait S-03 --end)"
 echo code >"$LN/repo/src/new.ts"
@@ -492,8 +531,8 @@ has "affected --area: a declared area runs whole, e2e specs included" "e2e/admin
 has "affected --area: every test of the area" "src/admin/users.test.ts" "$out"
 lacks "affected --area: never the other area" "client" "$out"
 git checkout -q -- .
-git rm -q .ck-test-areas; mkdir -p docs
-printf '# Shop\n\n## Areas\n\n| Area | Doc | Paths |\n|---|---|---|\n| admin | docs/areas/admin.md | src/admin/, e2e/admin/ |\n| client | docs/areas/client.md | src/client/, e2e/client/ |\n' >docs/ARCHITECTURE.md
+git rm -q .ck-test-areas; mkdir -p _ck-code-lite/docs
+printf '# Shop\n\n## Areas\n\n| Area | Doc | Paths |\n|---|---|---|\n| admin | _ck-code-lite/docs/areas/admin.md | src/admin/, e2e/admin/ |\n| client | _ck-code-lite/docs/areas/client.md | src/client/, e2e/client/ |\n' >_ck-code-lite/docs/ARCHITECTURE.md
 git add -A; git commit -qm arch-areas
 echo '//' >>src/client/cart.ts
 out="$(ck-lite-affected HEAD --area --command 'npm run test' 'npm run test -- {files}')"
@@ -698,12 +737,12 @@ rm -rf "$HL" "$HQ"
 
 # ---- ck-lite: temp files under a spaced path ------------------------------------------
 echo "=== ck-lite temp cleanup, spaced path ==="
-SP="$WORK/spaced dir"; mkdir -p "$SP/tasks" "$SP/sub" "$SP/shim"
+SP="$WORK/spaced dir"; mkdir -p "$SP/_ck-code-lite/tasks" "$SP/sub" "$SP/shim"
 ( cd "$SP" && git init -q . && ck-lite init sp >/dev/null )
-( cd "$SP/sub" && task T-01 "Spaced" S — "a.js" | CK_LITE_PLAN="$SP/tasks/PLAN.md" ck-lite add >/dev/null 2>&1 )
+( cd "$SP/sub" && task T-01 "Spaced" S — "a.js" | CK_LITE_PLAN="$SP/_ck-code-lite/tasks/PLAN.md" ck-lite add >/dev/null 2>&1 )
 eq  "tmp cleanup: add under a spaced path leaves no PLAN.md.in.*" "0" "$(find "$SP/tasks" -name 'PLAN.md.*' | wc -l | tr -d ' ')"
 printf '#!/bin/sh\necho "fake defect"\n' >"$SP/shim/comm"; chmod +x "$SP/shim/comm"
-out="$(cd "$SP/sub" && PATH="$SP/shim:$PATH" CK_LITE_PLAN="$SP/tasks/PLAN.md" ck-lite 'done' T-01 2>&1)"
+out="$(cd "$SP/sub" && PATH="$SP/shim:$PATH" CK_LITE_PLAN="$SP/_ck-code-lite/tasks/PLAN.md" ck-lite 'done' T-01 2>&1)"
 has "tmp cleanup: a refused write via done is refused" "refused" "$out"
 eq  "tmp cleanup: a refused done leaves no temp file or lock" "0" "$(find "$SP/tasks" -name 'PLAN.md.*' | wc -l | tr -d ' ')"
 rm -rf "$SP"
@@ -727,11 +766,11 @@ RQ b run 01-01 t=true >/dev/null; RQ a run 01-01 t=true >/dev/null
 eq  "qa: two repos with story 01-01 keep separate run state" "2" "$(find "$RG/tmp/ck-lite-qa-run" -mindepth 2 -maxdepth 2 -name 01-01 | wc -l | tr -d ' ')"
 eq  "qa: two repos with story 01-01 keep separate logs" "2" "$(ls "$RG"/tmp/ck-lite-*-01-01-t.log | wc -l | tr -d ' ')"
 # affected: a deletion
-mkdir -p "$RG/d/src" "$RG/d/docs"
+mkdir -p "$RG/d/src" "$RG/d/_ck-code-lite/docs"
 ( cd "$RG/d" && git init -q && git config user.email t@t && git config user.name t
   echo "export const a = 1" >src/a.ts; echo "import { a } from './a'; test('a', () => a)" >src/a.test.ts
   echo "export const c = 1" >src/config.ts; echo "export const o = 1" >src/other.ts
-  printf '# Arch\n\n## Areas\n\n| Area | Doc | Prefixes |\n|---|---|---|\n| core | x.md | src/config.ts |\n| rest | y.md | src/other.ts, src/a.ts, src/a.test.ts |\n' >docs/ARCHITECTURE.md
+  printf '# Arch\n\n## Areas\n\n| Area | Doc | Prefixes |\n|---|---|---|\n| core | x.md | src/config.ts |\n| rest | y.md | src/other.ts, src/a.ts, src/a.test.ts |\n' >_ck-code-lite/docs/ARCHITECTURE.md
   git add -A && git commit -qm init && git rm -q src/a.ts )
 DEL_OUT="$(cd "$RG/d" && ck-lite-affected HEAD 2>&1)"
 DEL_T="$(cd "$RG/d" && ck-lite-affected HEAD --tests 2>&1)"
@@ -766,9 +805,9 @@ echo "== ck-lite-bootstrap: plugin guard for clones and cloud sessions"
 GB="$(mktemp -d)"; mkdir -p "$GB/repo" "$GB/cfg" "$GB/stub"
 git -C "$GB/repo" init -q
 NOPLAN="$(cd "$GB/repo" && ck-lite-bootstrap install 2>&1)"
-has "bootstrap: writes nothing without tasks/PLAN.md" "nothing written" "$NOPLAN"
-eq  "bootstrap: no guard without tasks/PLAN.md" "no" "$([ -f "$GB/repo/.claude/ck-code-lite-required.sh" ] && echo yes || echo no)"
-mkdir -p "$GB/repo/tasks" "$GB/repo/.claude"; : > "$GB/repo/tasks/PLAN.md"
+has "bootstrap: writes nothing without _ck-code-lite/tasks/PLAN.md" "nothing written" "$NOPLAN"
+eq  "bootstrap: no guard without _ck-code-lite/tasks/PLAN.md" "no" "$([ -f "$GB/repo/.claude/ck-code-lite-required.sh" ] && echo yes || echo no)"
+mkdir -p "$GB/repo/_ck-code-lite/tasks" "$GB/repo/.claude"; : > "$GB/repo/_ck-code-lite/tasks/PLAN.md"
 printf '{"enabledPlugins":{"ck-code-lite@ck-marketplace":false}}\n' > "$GB/repo/.claude/settings.json"
 B1="$(cd "$GB/repo" && ck-lite-bootstrap install --quiet 2>&1)"
 has "bootstrap: announces what it wrote" "commit them" "$B1"
@@ -807,7 +846,7 @@ fi
 mkdir -p "$GB/cfg/plugins/cache/ck-marketplace/ck-code-lite/9.9.9/.claude-plugin"
 : > "$GB/cfg/plugins/cache/ck-marketplace/ck-code-lite/9.9.9/.claude-plugin/plugin.json"
 eq  "guard: silent once the plugin is installed" "" "$(guard CLAUDE_CODE_REMOTE=true)"
-mkdir -p "$GB/sym/tasks" && : > "$GB/sym/tasks/PLAN.md" && git -C "$GB/sym" init -q
+mkdir -p "$GB/sym/_ck-code-lite/tasks" && : > "$GB/sym/_ck-code-lite/tasks/PLAN.md" && git -C "$GB/sym" init -q
 mkdir -p "$GB/sym/.claude" && : > "$GB/victim" && ln -s "$GB/victim" "$GB/sym/.claude/ck-code-lite-required.sh"
 (cd "$GB/sym" && ck-lite-bootstrap install >/dev/null 2>&1); SYM_RC=$?
 eq  "bootstrap: refuses a symlinked guard path" "1" "$SYM_RC"

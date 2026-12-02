@@ -6,8 +6,8 @@
 
 // Kept word for word in both plugins' mods, and agreeing with the skills' plugin guards
 // (version-gate.md, plugin-redirect.md): a stamped project is ck-code's; a lite plan stays
-// lite's even beside an unstamped docs/architecture/ (half-migrated); a bare
-// docs/ARCHITECTURE.md is lite's only when no docs/architecture/ sits beside it.
+// lite's even beside an unstamped _ck-code/docs/architecture/ (half-migrated); a bare
+// _ck-code-lite/docs/ARCHITECTURE.md is lite's only when no _ck-code/docs/architecture/ sits beside it.
 export function isLiteLayout(has: {
   stamp: boolean;
   plan: boolean;
@@ -44,14 +44,14 @@ export function stripRouting(md: string): string {
 
 // ---- the PLAN.md guard ---------------------------------------------------------------
 
-// references/plan-format.md: `ck-lite` is the only thing that writes tasks/PLAN.md. A hand
+// references/plan-format.md: `ck-lite` is the only thing that writes _ck-code-lite/tasks/PLAN.md. A hand
 // edit skips the lock and the three-line check, and a plan corrupted that way is refused by
 // every later write. A CORRUPT task is the exception no ck-lite write repairs: the user fixes
 // it by hand (references/plan-format.md).
 export function planWriteReason(path: string): string | undefined {
   if (!/(^|\/)tasks\/PLAN\.md$/.test(path)) return undefined;
   return (
-    "ck-code-lite: tasks/PLAN.md is written only through `ck-lite` (references/plan-format.md). " +
+    "ck-code-lite: _ck-code-lite/tasks/PLAN.md is written only through `ck-lite` (references/plan-format.md). " +
     "Use `ck-lite set <status> <T-NN>`, `ck-lite done`, `ck-lite files`, `ck-lite note`, " +
     "`ck-lite add` (new tasks on stdin), `ck-lite group` or `ck-lite drop`. " +
     "A CORRUPT task that `ck-lite check` names is repaired by the user in their editor — " +
@@ -185,7 +185,7 @@ export const COMPACT_INSTRUCTIONS =
   "A ck-code-lite build run just finished. Keep every task built and its final state, " +
   "every branch named, the manual test checklist and any deferred manual tests word for " +
   "word, and the next command the run recommended. Drop per-wave agent reports, QA output " +
-  "and diffs: tasks/PLAN.md and git hold them.";
+  "and diffs: _ck-code-lite/tasks/PLAN.md and git hold them.";
 
 // ---- progress bar and celebrations ----------------------------------------------------
 

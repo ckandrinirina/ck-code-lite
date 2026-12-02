@@ -1,13 +1,13 @@
 # Replicate — Shared Contract
 
 Owns replicating an existing app: what `ck-lite-replicate` captures from each kind of software,
-the pack it leaves in `docs/replica/<slug>/`, the `REPLICA.md` spec distilled from it, how a plan
+the pack it leaves in `_ck-code-lite/docs/replica/<slug>/`, the `REPLICA.md` spec distilled from it, how a plan
 maps its screens to tasks, and the fidelity loop a UI task runs against them.
 
 Read by `design` (`replicate` mode writes the pack), `start` (screens → tasks), and `build`
 (inline and the `task-builder` agent). Those files say *when*; this file says *how*.
 
-The pack is **identical to ck-code's** `docs/replica/` — same path, same files — so
+The pack is **identical to ck-code's** `_ck-code-lite/docs/replica/` — same path, same files — so
 `/ck-code:migrate` leaves it where it is, and `bin/ck-lite-replicate` is byte-identical to
 ck-code's `scripts/ck-replicate.mjs`. Never diverge from either without changing both.
 
@@ -16,14 +16,14 @@ serves the design preview (`ck-lite-replicate preview`, [design-system.md § Pre
 
 ## The off switch
 
-No `docs/replica/` directory → no touchpoint does anything. It is created only by an explicit
+No `_ck-code-lite/docs/replica/` directory → no touchpoint does anything. It is created only by an explicit
 `/ck-code-lite:design replicate …` run. Off-ramp: delete the folder.
 
 ## Sources
 
 `ck-lite-replicate` (in `bin/`) has one command per kind of software. Run `ck-lite-replicate doctor`
 first for the web and Electron kinds — they need Node ≥ 22 and a Chrome-family browser
-(`CK_CHROME=/path` overrides). Every command writes into `--out docs/replica/<slug>`.
+(`CK_CHROME=/path` overrides). Every command writes into `--out _ck-code-lite/docs/replica/<slug>`.
 
 | The user gives | Command | What it yields |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ paywall, CAPTCHA or bot block — a wall is a limitation, written down as one.
 ## Pack layout
 
 ```
-docs/replica/<slug>/
+_ck-code-lite/docs/replica/<slug>/
   REPLICA.md        # the spec — distilled by Claude; the only file a plan or task reads first
   summary.md        # capture digest (web, Electron) — tokens, outlines, API table
   capture.json      # full capture, incl. each page's visible text
@@ -85,8 +85,8 @@ docs/replica/<slug>/
 ```
 
 `<slug>` is the product name, kebab-case. The text files are committed — worktrees inherit them.
-Images are not: `design replicate` adds `docs/replica/*/screens/`, `docs/replica/*/source/` and
-`docs/replica/*/fidelity/` to `.gitignore`, and a worktree reads screenshots by the **main
+Images are not: `design replicate` adds `_ck-code-lite/docs/replica/*/screens/`, `_ck-code-lite/docs/replica/*/source/` and
+`_ck-code-lite/docs/replica/*/fidelity/` to `.gitignore`, and a worktree reads screenshots by the **main
 checkout's absolute path**. A clone without them re-runs the capture command written in
 `REPLICA.md`'s header.
 
@@ -157,11 +157,11 @@ flagged ⚠️. Screen IDs are stable once written — a recapture appends `S-NN
 
 ## Planning from a replica
 
-`REPLICA.md` is a spec: `/ck-code-lite:start docs/replica/<slug>/REPLICA.md` reads it like any
-other, and `docs/ARCHITECTURE.md`'s `## Design` section gains the line
-`- Replica: <slug> — docs/replica/<slug>/REPLICA.md (<kind>, <policy>)`. Every screen becomes
+`REPLICA.md` is a spec: `/ck-code-lite:start _ck-code-lite/docs/replica/<slug>/REPLICA.md` reads it like any
+other, and `_ck-code-lite/docs/ARCHITECTURE.md`'s `## Design` section gains the line
+`- Replica: <slug> — _ck-code-lite/docs/replica/<slug>/REPLICA.md (<kind>, <policy>)`. Every screen becomes
 at least one task whose acceptance criteria name it —
-`- [ ] Matches S-03 (Settings) at desktop and mobile, per docs/replica/<slug>/REPLICA.md`.
+`- [ ] Matches S-03 (Settings) at desktop and mobile, per _ck-code-lite/docs/replica/<slug>/REPLICA.md`.
 A screen with no task is a planning gap, reported in the plan summary. Tokens and shared
 components come first: the plan's first UI task materializes the `## Tokens` table into the
 stack's token file, and later tasks use it.
@@ -173,7 +173,7 @@ It is a check, not a gate: findings are fixed in one pass, then recorded.
 
 1. **Reference.** `Read` the cited screen's row and its screenshots from the main checkout —
    `MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)`, then
-   `$MAIN/docs/replica/<slug>/screens/…` (a worktree has no screenshots of its own).
+   `$MAIN/_ck-code-lite/docs/replica/<slug>/screens/…` (a worktree has no screenshots of its own).
 2. **Run.** Web stack with a dev command in the architecture docs → start it in the background
    (`run_in_background`), wait for its port, never in the foreground. Not a web stack, or no
    dev command → skip to step 4 and compare against the reference by reading the code's
@@ -181,8 +181,8 @@ It is a check, not a gate: findings are fixed in one pass, then recorded.
 3. **Shoot and diff**, at the reference's viewport:
 
    ```bash
-   ck-lite-replicate shot http://localhost:5173/settings --out docs/replica/acme/fidelity/S-03 --viewport both
-   ck-lite-replicate diff "$MAIN/docs/replica/acme/screens/03-settings-desktop.png" docs/replica/acme/fidelity/S-03-desktop.png --out docs/replica/acme/fidelity/S-03-desktop-diff.png
+   ck-lite-replicate shot http://localhost:5173/settings --out _ck-code-lite/docs/replica/acme/fidelity/S-03 --viewport both
+   ck-lite-replicate diff "$MAIN/_ck-code-lite/docs/replica/acme/screens/03-settings-desktop.png" _ck-code-lite/docs/replica/acme/fidelity/S-03-desktop.png --out _ck-code-lite/docs/replica/acme/fidelity/S-03-desktop-diff.png
    ```
 
    `diff` prints a mismatch % and the height bands over 5 %. Under **reference only**, copy and
@@ -202,7 +202,7 @@ with no recorded line is a finding.
 
 ## RULES
 
-- **Never create `docs/replica/`** outside an explicit `design replicate` run.
+- **Never create `_ck-code-lite/docs/replica/`** outside an explicit `design replicate` run.
 - **Never copy a non-owned product's logo, name, imagery or copy** — reference only means
   placeholders.
 - **Never bypass a sign-in, paywall or bot block** — record it as a limitation.

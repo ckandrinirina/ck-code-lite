@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Use when finished work needs committing and a pull request opened or updated, whether or not a tasks/PLAN.md task sits behind it. Project-agnostic — works standalone on any git repo. Argument is an optional task ID such as T-03.
+description: Use when finished work needs committing and a pull request opened or updated, whether or not a _ck-code-lite/tasks/PLAN.md task sits behind it. Project-agnostic — works standalone on any git repo. Argument is an optional task ID such as T-03.
 argument-hint: "[T-NN]"
 effort: medium
 allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git remote*) Bash(git rev-parse*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(gh auth status*) Bash(gh repo view*) Bash(gh pr*) Bash(ck-lite*) Skill
@@ -9,7 +9,7 @@ allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*
 # Ship — Commit and PR
 
 Commits finished work with a conventional-commit message and opens or updates a pull
-request. Works with a `tasks/PLAN.md` task behind it, or standalone on any git repo.
+request. Works with a `_ck-code-lite/tasks/PLAN.md` task behind it, or standalone on any git repo.
 
 It ships the work that is already in front of it, in the checkout it was invoked from. It
 never dispatches and **never creates or enters a git worktree** — see
@@ -31,15 +31,17 @@ Absolute and non-overridable, even if explicitly asked.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d tasks/VERSION.md docs/architecture tasks/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
 
-A full ck-code project — `tasks/VERSION.md` listed, or `docs/architecture` listed without
-`tasks/PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
+A full ck-code project — a `VERSION.md` listed, or a `docs/architecture` listed with no
+`PLAN.md` — is ck-code's, whose state ck-code-lite cannot read or keep in step.
 [Redirect](../../references/plugin-redirect.md) before any read, write or command:
 
 - `ck-code:ship`, no argument — a `T-NN` is lite only, dropped
 
-Anything else → continue.
+Otherwise it is lite's. `tasks/PLAN.md` or `.ck-oneshot/PLAN.md` listed with no
+`_ck-code-lite/tasks/PLAN.md` → [move it into `_ck-code-lite/`](../../references/layout.md)
+first. Then continue.
 
 ## PHASE 1: BRANCH AND EXISTING PR
 
@@ -77,7 +79,7 @@ Nothing staged and a clean tree → "Nothing to commit." → STOP.
 
 `ck-lite-bootstrap` prints a line only when it wrote the plugin guard
 (`.claude/ck-code-lite-required.sh`, `.claude/settings.json`) — in a project with a
-`tasks/PLAN.md` that predates it. Those two files are **Source / config** in 3.1: committed,
+`_ck-code-lite/tasks/PLAN.md` that predates it. Those two files are **Source / config** in 3.1: committed,
 they make a clone, a teammate or a cloud session (which never installs a plugin on its own)
 get ck-code-lite installed.
 
@@ -113,7 +115,7 @@ the status from the meta line `ck-lite show` printed:
 
 - **Source / config** — stage candidates
 - **Tests** — stage candidates
-- **Documentation** — stage candidates, including `tasks/PLAN.md` and `docs/ARCHITECTURE.md`
+- **Documentation** — stage candidates, including `_ck-code-lite/tasks/PLAN.md` and `_ck-code-lite/docs/ARCHITECTURE.md`
 - **Excluded** — `.env*`, credentials, keys, `.DS_Store`, IDE configs, build artefacts,
   `node_modules`. Never staged.
 
@@ -168,7 +170,7 @@ that answer.
 A build checks only the tests its task can reach, so before the first push the branch runs every
 test of each **area** it touches — never an area it does not. It is **started right after 3.4's
 commit, before Phase 4's question**, so it runs while the user reads and answers. Only when
-`ck-lite commands` prints a `test` line other than `(none)`; with no `docs/ARCHITECTURE.md`
+`ck-lite commands` prints a `test` line other than `(none)`; with no `_ck-code-lite/docs/ARCHITECTURE.md`
 (standalone) say `Area check: skipped (no ## Commands)`:
 
 ```bash
@@ -268,6 +270,6 @@ confirmation, the Excluded ones included.
   run a heavy suite the user did not choose.
 - **Never amend or force-push** unless the user explicitly asks.
 - **Never block the commit because `gh` is missing** — degrade to commit-only.
-- **Never `Read` or `Edit` `tasks/PLAN.md`** — `ck-lite show` reads the task, `ck-lite set`
+- **Never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`** — `ck-lite show` reads the task, `ck-lite set`
   moves its status; both cost the same at any plan size.
 - **Always match the repo's established commit style** when one exists.

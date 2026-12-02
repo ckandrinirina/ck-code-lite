@@ -1,7 +1,7 @@
 # Stack detection — manifest to commands
 
 Resolve the project's test, build and lint commands once, write them into
-`docs/ARCHITECTURE.md` under `## Commands`, and never detect again.
+`_ck-code-lite/docs/ARCHITECTURE.md` under `## Commands`, and never detect again.
 
 ## Detect
 

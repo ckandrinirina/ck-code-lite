@@ -2083,7 +2083,7 @@ q.oninput=render;render();
 }
 
 async function preview(dirArg, opt) {
-  if (!dirArg || !existsSync(dirArg)) die(`preview needs the design folder (docs/design-system or docs/architecture/design-system)${dirArg ? ` — no such folder ${dirArg}` : ''}`);
+  if (!dirArg || !existsSync(dirArg)) die(`preview needs the design folder (_ck-code-lite/docs/design-system or _ck-code/docs/architecture/design-system)${dirArg ? ` — no such folder ${dirArg}` : ''}`);
   const ds = realpathSync(resolve(dirArg));
   const fid = opt.fidelity && opt.fidelity !== true && existsSync(opt.fidelity) ? realpathSync(resolve(opt.fidelity)) : null;
   if (opt.write && opt.write !== true) {

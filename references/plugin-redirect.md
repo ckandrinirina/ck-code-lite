@@ -7,11 +7,11 @@ instead of running.
 
 ## When it applies
 
-The guard injects `ls -d tasks/VERSION.md docs/architecture tasks/PLAN.md`. The project is
-ck-code's when the output lists `tasks/VERSION.md` (ck-code's layout stamp), or lists
-`docs/architecture` (its feature docs) **without** `tasks/PLAN.md`. Anything else is lite's
-own — continue. A lite plan beside an unstamped `docs/architecture/` stays lite's: ck-code
-reads that same project as lite (`tasks/PLAN.md` with no stamp) and redirects here, so the
+The guard injects `ls -d _ck-code/tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md`. The project is
+ck-code's when the output lists `_ck-code/tasks/VERSION.md` (ck-code's layout stamp), or lists
+`_ck-code/docs/architecture` (its feature docs) **without** `_ck-code-lite/tasks/PLAN.md`. Anything else is lite's
+own — continue. A lite plan beside an unstamped `_ck-code/docs/architecture/` stays lite's: ck-code
+reads that same project as lite (`_ck-code-lite/tasks/PLAN.md` with no stamp) and redirects here, so the
 two guards are disjoint and can never bounce a request between them. Both plugins' mods use
 this same rule (`isLiteLayout`, in `hooks/mod/logic.ts`), so the mods and the guards agree.
 

@@ -51,7 +51,7 @@ git rev-parse --abbrev-ref HEAD  # must equal $TARGET
 ```
 
 Either check failing is a hard stop for the run, not a warning. An orchestrator standing in
-a worktree writes `tasks/PLAN.md` into a branch that will be deleted, and merges from the
+a worktree writes `_ck-code-lite/tasks/PLAN.md` into a branch that will be deleted, and merges from the
 wrong side; nothing later in the run can tell what was lost.
 
 ## Merge or account — no orphans

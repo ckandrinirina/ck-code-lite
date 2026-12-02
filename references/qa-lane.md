@@ -87,7 +87,7 @@ ck-lite-qa gate --base auto
 | `gate UNCHECKED` | code changed after the last pass, or a run was lost: `ck-lite-qa gate --again --base auto`, then as PENDING |
 | `gate RED` | nothing leaves the machine: name the run, fix it as above |
 
-`WAIVED` and `BASELINE` lines go into the PR body, word for word. A change to `tasks/`, `docs/` or
+`WAIVED` and `BASELINE` lines go into the PR body, word for word. A change to `_ck-code-lite/`, `_ck-code/`, `tasks/`, `docs/` or
 Markdown never voids a pass. `build` runs it at its start too: `RED` from an earlier session comes
 before new work.
 

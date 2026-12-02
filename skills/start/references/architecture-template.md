@@ -1,4 +1,4 @@
-# docs/ARCHITECTURE.md — template
+# _ck-code-lite/docs/ARCHITECTURE.md — template
 
 One core file, plus optional area docs once it grows. `build` reads the core and only the area
 docs a task's `files:` touch (`ck-lite context T-NN`), so every line in the core is paid on
@@ -53,13 +53,13 @@ One line each, always with the reason. New decisions append at the bottom.
 
 ## Design
 
-- Claude Design: linked — Acme UI (docs/design-system/)
+- Claude Design: linked — Acme UI (_ck-code-lite/docs/design-system/)
 
 ## Areas
 
 | Area | Doc | Paths |
 |---|---|---|
-| billing | docs/areas/billing.md | src/billing/, test/billing/ |
+| billing | _ck-code-lite/docs/areas/billing.md | src/billing/, test/billing/ |
 ```
 
 `## Areas` is absent until the first split — a small project never has it.
@@ -122,7 +122,7 @@ ending in `/`, or single files. A task whose `files:` touch two areas gets both 
 owns. What stays in the core: the intro, `## Stack`, `## Commands`, the top level of
 `## Folder structure`, cross-cutting decisions and conventions, and the `## Areas` table.
 
-**The area doc** — `docs/areas/<area>.md`, same section rules as the core:
+**The area doc** — `_ck-code-lite/docs/areas/<area>.md`, same section rules as the core:
 
 ```markdown
 # <Area>
@@ -139,6 +139,6 @@ Omit a section with nothing in it. An area doc has the same one-page budget; an 
 150 lines, or more than about eight areas, is a project that has outgrown lite —
 `/ck-code:migrate` turns each area into a feature doc.
 
-**Routing is the `## Areas` table, and only it.** A doc under `docs/areas/` with no row is
+**Routing is the `## Areas` table, and only it.** A doc under `_ck-code-lite/docs/areas/` with no row is
 never read; a row whose doc is missing is flagged by `ck-lite context`. Never put an area
-doc under `docs/architecture/` — that directory marks a full ck-code project.
+doc under `_ck-code/docs/architecture/` — that directory marks a full ck-code project.
