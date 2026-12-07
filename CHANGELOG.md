@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-07
+
+Fewer, stronger tests — the essential-tests policy ck-oneshot proved, brought to the build loop without dropping a gate.
+
+### Changed
+- **build / task-builder / qa-validator**: test-first now applies to every criterion with logic — business rules, validation, permissions, state, algorithms, and every bug fix. A criterion with none (static UI, copy, styles, config, wiring, pass-through CRUD) gets no unit test: the own check, the reviewer's `file:line` citation and the manual test prove it, and it is never `NOT-COVERED`. Unsure means logic.
+- **tdd-cycle**: a test file keeps to the main path plus the edge a criterion names or the code branches on (typically 3–8 cases), no edge case per criterion by default; the cleanup pass deletes this task's duplicate, review-only and mock-coupled tests; e2e specs cover only 3–5 critical journeys per plan.
+
+### Added
+- **start --tests [--dry-run]**: trims an existing project's suite — times it, declares heavy suites out of the build, parallelises a serial runner, removes fixed sleeps, and deletes or merges duplicate, trivial and implementation-coupled tests. Never touches production code, never removes the only test of a logic behaviour or a regression test, and ends only on a green suite with no coverage drop. Routed from free-text prompts too.
+
 ## [2.0.0] — 2026-12-02
 
 A stabilization major: every finding of a five-auditor review, verified and fixed, plus a token diet. The plan format and the `_ck-code-lite/` layout are unchanged.
