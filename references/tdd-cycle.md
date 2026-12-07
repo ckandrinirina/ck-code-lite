@@ -50,7 +50,8 @@ different slice of the same output is the most expensive habit this cycle can ha
 An e2e suite is minutes long and never the inner loop. When `## Commands` has a `test-e2e`
 line (or `test-e2e-*` or `test-integration` lines — an integration suite follows every rule
 here), a task runs **only its own specs**, by path, through `ck-lite-qa`
-(`e2e="$(ck-lite-heavy command e2e only e2e/export.spec.ts)"`): the files it wrote or edited, one
+(`--covers 'e2e/export.spec.ts' e2e="$(ck-lite-heavy command e2e only e2e/export.spec.ts)"`, so
+`ship` never runs a spec again on the code it passed on): the files it wrote or edited, one
 at a time, each marked `// ck-heavy: T-05`. Every other spec waits for `ship`, which asks once
 before the push. A task that writes no spec runs no e2e at all. Rules:
 [heavy-tests.md § In a task](heavy-tests.md#in-a-task).
@@ -155,8 +156,9 @@ With tests green, one pass over the diff — the files this task touched, never 
    calls or internals instead of output. Delete it. Never the only test of a logic criterion, a
    regression test, or a test the task did not add.
 
-Also fix misleading names, and extract a function where one obviously wants to exist. Re-run
-the task's tests after each change — green stays green. Leave alone what the codebase makes
+Also fix misleading names, and extract a function where one obviously wants to exist. Make
+every cleanup edit, then run the task's tests **once** — never once per edit. Red → revert the
+last edits one at a time until green. Leave alone what the codebase makes
 deliberate: a boundary the architecture docs draw, or test setup repeated for readability.
 Anything larger than a few minutes is its own task, not cleanup.
 
@@ -165,8 +167,12 @@ Anything larger than a few minutes is its own task, not cleanup.
 Last step, after cleanup, with nothing left to edit — the cheap failures, never the suite:
 
 ```bash
-ck-lite-qa run T-05 own="pnpm run test -- test/count.test.js" lint="npx eslint src/count.js"
+ck-lite-qa run T-05 --reuse --covers 'test/count.test.js' own="pnpm run test -- test/count.test.js" lint="npx eslint src/count.js"
 ```
+
+`--reuse`: `own` written exactly as cleanup's run reports `REUSED` when no edit followed it — a
+test never runs twice on the same code. `--covers`: on PASS the task's test files are recorded
+green on this code, and the background run skips them (`--skip-green`).
 
 `own` is `test-one` on the task's own test files. `lint` is the linter on the changed files; drop
 it when the linter takes no paths. Add `types` when `## Commands` or the project has a separate

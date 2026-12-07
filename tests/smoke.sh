@@ -510,6 +510,36 @@ rm -rf "${LN:?}"
 
 # The prompt router is the mod's prompt.submit hook since 1.3.0: tests/mod/hooks.test.ts.
 
+echo "=== green ledger: a test file passed on this code never runs twice ==="
+GR="$(mktemp -d)"; GT="$(mktemp -d)"
+grw() { mkdir -p "$GR/$(dirname -- "$1")"; printf '%s\n' "$2" >"$GR/$1"; }
+grw package.json '{"name":"g","scripts":{"test":"true"}}'
+grw src/a.ts 'export const a = 1'; grw src/a.test.ts "import { a } from './a'"
+grw src/b.ts 'export const b = 1'; grw src/b.test.ts "import { b } from './b'"
+grw e2e/a.spec.ts "// ck-heavy: T-01"$'\n'"import { a } from '../src/a'"
+grw .ck-heavy-tests 'e2e: e2e/*.spec.ts | echo e2e {files}'
+( cd "$GR" && git init -q && git add -A && git -c user.email=s@s -c user.name=s commit -qm init )
+GB="$(git -C "$GR" rev-parse HEAD)"
+echo 'export const a = 2' >"$GR/src/a.ts"; echo 'export const b = 2' >"$GR/src/b.ts"
+GQ() { ( cd "$GR" && TMPDIR="$GT" CK_QA_DOCKER=0 LC_ALL=C "$@" 2>&1 ); }
+eq "skip-green: nothing green yet runs both" "run 'src/a.test.ts' 'src/b.test.ts'" "$(GQ ck-lite-affected "$GB" --skip-green --command FULL 'run {files}')"
+GQ ck-lite-qa run T-01 --covers 'src/a.test.ts' own='true' >/dev/null
+eq "skip-green: a file the own check passed on this code is skipped" "run 'src/b.test.ts'" "$(GQ ck-lite-affected "$GB" --skip-green --command FULL 'run {files}')"
+eq "skip-green: without the flag nothing is skipped" "run 'src/a.test.ts' 'src/b.test.ts'" "$(GQ ck-lite-affected "$GB" --command FULL 'run {files}')"
+mkdir -p "$GR/_ck-code"; echo x >"$GR/_ck-code/n.md"; echo y >"$GR/NOTES.md"
+eq "green: a plan or Markdown edit keeps it green" "src/b.test.ts" "$(GQ ck-lite-qa green src/a.test.ts src/b.test.ts)"
+has "skip-green: --area is refused, the area check runs whole" "story scope only" "$(GQ ck-lite-affected "$GB" --area --skip-green)"
+GQ ck-lite-qa run T-01 --covers 'src/b.test.ts' own='false' >/dev/null
+eq "green: a failing run records nothing" "src/b.test.ts" "$(GQ ck-lite-qa green src/b.test.ts)"
+eq "heavy: a linked spec runs at the PR until it passed" "echo e2e 'e2e/a.spec.ts'" "$(GQ ck-lite-heavy command e2e linked "$GB" T-01)"
+GQ ck-lite-qa run T-01 --covers 'e2e/a.spec.ts' heavy="$(GQ ck-lite-heavy command e2e only e2e/a.spec.ts)" >/dev/null
+eq "heavy: a spec the builder passed on this code is not run again at the PR" ": no e2e tests" "$(GQ ck-lite-heavy command e2e linked "$GB" T-01)"
+has "heavy: scope counts it as green" "green=1" "$(GQ ck-lite-heavy scope "$GB" T-01)"
+echo 'export const a = 3' >"$GR/src/a.ts"
+eq "green: any code change runs it again" "src/a.test.ts" "$(GQ ck-lite-qa green src/a.test.ts)"
+eq "heavy: and the spec again" "echo e2e 'e2e/a.spec.ts'" "$(GQ ck-lite-heavy command e2e linked "$GB" T-01)"
+rm -rf "$GR" "$GT"
+
 # ---- ck-lite-affected ---------------------------------------------------------------------
 echo "=== ck-lite-affected ==="
 fresh affected

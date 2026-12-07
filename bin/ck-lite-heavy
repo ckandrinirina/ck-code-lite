@@ -21,8 +21,9 @@
 #   // ck-heavy: 69-03
 # An id given as a bare number (69) is an epic: it matches 69-01, 69-02… and epic-69.
 #
-# linked    files marked with an <id>, or added or changed since <base>
+# linked    files marked with an <id>, or added or changed since <base> — minus those already green on this code state
 # affected  linked, plus every heavy file an import chain ties to the change (ck-lite-affected)
+# green     scope's count of linked and affected files skipped: they passed on this exact code
 # whole     the suite
 # Ported from ck-code's scripts/ck-heavy.sh; self-contained, lite never depends on ck-code.
 
@@ -119,6 +120,14 @@ affected() {
 }
 
 
+# Drops the files already green on this code state (`green` of the sibling QA script): a spec
+# the builder passed on this exact code never runs again at the PR. No QA script → all of them.
+skip_green() {
+  local q="" c
+  for c in "$HERE/ck-qa.sh" "$HERE/ck-lite-qa"; do [ -f "$c" ] && { q="$c"; break; }; done
+  if [ -n "$q" ]; then bash "$q" green - 2>/dev/null; else cat; fi
+}
+
 of_suite() { awk -F'\t' -v n="$1" 'NR == FNR { if ($1 == n) h[$2] = 1; next } ($0 in h)' "$W/map" -; }
 
 build() {  # suite, files on stdin → its command with them
@@ -177,10 +186,12 @@ case "$CMD" in
     [ "$#" -ge 1 ] || die "scope needs <base> [<id>…]"
     if [ ! -s "$W/suites" ]; then echo "ck-lite-heavy: NONE"; exit 0; fi
     B="$(base_sha "$1")" || exit 2; shift
-    linked "$B" "$@" >"$W/l"; affected "$B" "$@" >"$W/a"; any=0
+    linked "$B" "$@" >"$W/l0"; affected "$B" "$@" >"$W/a0"; any=0
+    skip_green <"$W/l0" >"$W/l"; skip_green <"$W/a0" >"$W/a"
     while IFS='	' read -r n _; do
       l="$(of_suite "$n" <"$W/l" | count)"; a="$(of_suite "$n" <"$W/a" | count)"; any=$((any + a))
-      printf '%s linked=%s affected=%s whole=%s\n' "$n" "$l" "$a" "$(awk -F'\t' -v n="$n" '$1 == n' "$W/map" | count)"
+      g=$(( $(of_suite "$n" <"$W/a0" | count) - a ))
+      printf '%s linked=%s affected=%s whole=%s green=%s\n' "$n" "$l" "$a" "$(awk -F'\t' -v n="$n" '$1 == n' "$W/map" | count)" "$g"
       of_suite "$n" <"$W/l" | sed 's/^/  /'
     done <"$W/suites"
     [ "$any" -gt 0 ] || echo "ck-lite-heavy: NONE — no heavy test is linked or affected" ;;
@@ -200,7 +211,7 @@ case "$CMD" in
       linked | affected)
         [ "$#" -ge 1 ] || die "$MODE needs <base> [<id>…]"
         B="$(base_sha "$1")" || exit 2; shift
-        "$MODE" "$B" "$@" | of_suite "$S" | build "$S" ;;
+        "$MODE" "$B" "$@" | of_suite "$S" | skip_green | build "$S" ;;
       *) die "unknown scope $MODE (linked|affected|whole|only)" ;;
     esac ;;
   unmarked)

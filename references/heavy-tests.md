@@ -38,7 +38,7 @@ turns it off with `none`.
 - **Run only the file you wrote or edited**, for RED and for GREEN, one file at a time:
 
   ```bash
-  ck-lite-qa run T-05-heavy integration="$(ck-lite-heavy command integration only prisma/tests/orders.e2e.spec.ts)"
+  ck-lite-qa run T-05-heavy --covers 'prisma/tests/orders.e2e.spec.ts' integration="$(ck-lite-heavy command integration only prisma/tests/orders.e2e.spec.ts)"
   ```
 
   Run it from the repo root. Re-run it only after a change meant to turn it green. A spec no
@@ -64,6 +64,11 @@ suite` / `Skip`. Otherwise "Run the heavy tests before the push?", with the coun
    equals linked or whole
 3. `Whole suite (92 files)`
 4. `Skip`
+
+**Never twice on the same code.** `linked` and `affected` already leave out every spec a task
+passed on this exact code (its `--covers` run); `green=N` on the scope line counts them — name it
+in the question (`Linked only (3 files, 2 already green)`). Any code change since makes a spec run
+again. `whole` never skips.
 
 A linked count of 0 drops option 1. Run every suite with a non-zero count in one call, after the
 area check, without `--parallel`, with a 600000 ms timeout. On `RUNNING`, `ck-lite-qa wait heavy`

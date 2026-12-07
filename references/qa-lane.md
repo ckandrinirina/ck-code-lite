@@ -23,13 +23,16 @@ reported only after the suite had ended.
 A call the harness refuses in that message is sent again on its own.
 
 ```bash
-ck-lite-qa start T-05 --at work --base auto test="@ck-lite-affected {base} --command '<test>' '<test-one>'" build='<build>' lint='<lint>'
+ck-lite-qa start T-05 --at work --base auto test="@ck-lite-affected {base} --skip-green --command '<test>' '<test-one>'" build='<build>' lint='<lint>'
 ```
 
 ```bash
 ck-lite-qa wait T-05 --end      # Bash run_in_background: true — its end notifies you
 ```
 
+- **No test runs twice on the same code.** `--skip-green` leaves out the test files the own check
+  passed on this exact code (`ck-lite-qa run --covers`); any code change since runs them again.
+  An area check (a wave, `ship`) never takes it — it is the backstop.
 - The commands are `## Commands`'; `(none)` is dropped, and with no `test-one`, `test` is passed
   twice. Write `{base}` and `@` literally: the lane resolves them, `{base}` to the last state that
   passed this command. Add `--parallel` only when the commands share no build tree.
