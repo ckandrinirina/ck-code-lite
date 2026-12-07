@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-12-07
+
+No test runs twice on the same code: a test that will run later is not launched now.
+
+### Added
+- **ck-lite-qa `run --covers` / `green`**: a passing run records the test files it covered against the code state — the tree without `_ck-code*/` and Markdown, so a plan status flip or a note never voids it. `green` lists the files that still have to run.
+- **ck-lite-affected `--skip-green`** (story scope only): the task's background run leaves out the test files its own check just passed on this exact code. The area check (waves, `ship`) never skips — it stays the backstop.
+- **ck-lite-heavy**: `linked` and `affected` leave out every heavy spec a task passed on this exact code, and `scope` reports them as `green=N` — so `ship` never re-runs a 5–15 min spec that already passed on the code being pushed.
+
+### Changed
+- **tdd-cycle**: cleanup makes every edit, then runs the task's tests once (was once per edit); the own check takes `--reuse` and `--covers`, so it reports `REUSED` instead of re-running tests nothing changed since.
+
+### Fixed
+- **ck-lite-qa state**: the throwaway index is copied with its mtime (`cp -p`), so git's racy-entry check still sees a file edited in the same second as the last commit at the same size. Before, such an edit could be missed and a stale pass reused.
+
 ## [2.1.0] — 2026-12-07
 
 Fewer, stronger tests — the essential-tests policy ck-oneshot proved, brought to the build loop without dropping a gate.
