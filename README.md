@@ -3,7 +3,7 @@
 Four skills. Two files. Ship an app fast without losing the steps that keep it correct.
 
 `ck-code-lite` is the fast path: describe what you want, get an architecture doc and a
-flat task list, then build tasks one at a time — each with a failing test first, a bounded
+flat task list, then build tasks one at a time — each with a failing test first wherever it carries logic, a bounded
 cleanup pass that refuses to keep code the repo already has, an isolated QA pass, and your
 own hands-on sign-off before it counts as done. The bookkeeping between those steps is
 scripted, so a run's cost tracks the work in front of it, not the age of the project.
@@ -12,7 +12,7 @@ scripted, so a run's cost tracks the work in front of it, not the age of the pro
 
 | Skill | Use it when | Produces |
 |---|---|---|
-| `/ck-code-lite:start` | A project needs its plan — new idea, existing codebase, or more tasks | `_ck-code-lite/docs/ARCHITECTURE.md`, `_ck-code-lite/tasks/PLAN.md` |
+| `/ck-code-lite:start` | A project needs its plan — new idea, existing codebase, or more tasks. `--tests` trims a slow test suite instead | `_ck-code-lite/docs/ARCHITECTURE.md`, `_ck-code-lite/tasks/PLAN.md`; with `--tests`, a smaller, faster suite left for `ship` |
 | `/ck-code-lite:design` | A project with a UI should be designed first, in Claude Design or Figma — or you have a claude.ai/design, claude.ai/artifact or figma.com URL to link — or you want to see the linked design (`preview`), or an existing app replicated (`replicate <source>`) | `_ck-code-lite/docs/design-brief.md`, `_ck-code-lite/docs/design-system/`, `_ck-code-lite/docs/replica/` |
 | `/ck-code-lite:build` | Implementing one task end to end — or several at once, in waves | Code, tests, tasks marked `done` |
 | `/ck-code-lite:ship` | Committing finished work | A conventional commit, an area test check before the push, and a PR |
@@ -178,6 +178,27 @@ ambiguous criterion (recorded as a note), `KEEP` for anything left unmerged. QA 
 integrity checks still gate every merge. The manual sign-off is deferred, not dropped: each
 task gets a `manual test pending` note and the final report carries one checklist of steps to
 try. With no test command it refuses to start rather than build without a failing test.
+
+### Fewer, stronger tests
+
+A test exists where a wrong edit could break behaviour without a compile, type or lint error:
+business rules, validation, permissions, state changes, algorithms, and every bug fix. Those are
+written first and run first. Criteria with no logic — static UI, copy, styles, config, wiring,
+pass-through CRUD — get no unit test; the own check, the reviewer and your manual test cover them.
+Each test file keeps to the main path plus the edge a criterion names, and end-to-end specs cover
+only the 3–5 journeys a user would notice broken first.
+
+An existing project with a slow suite trims it in place:
+
+```bash
+/ck-code-lite:start --tests --dry-run
+```
+
+It times the suite, moves database and browser suites out of the build loop, parallelises a serial
+runner, removes fixed sleeps, and deletes or merges duplicate, trivial and implementation-coupled
+tests. It never touches production code, never removes the only test of a logic behaviour or a
+regression test, and finishes only when the suite is green and coverage has not dropped. Drop
+`--dry-run` to apply; `/ck-code-lite:ship` commits the result.
 
 ### Quick builds for cosmetic tasks
 
