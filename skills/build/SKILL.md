@@ -76,7 +76,7 @@ named lines to fix by hand in `_ck-code-lite/tasks/PLAN.md` (it is plain Markdow
 - **An explicit `READY` ID** — continue.
 - **An explicit `doing` ID** — a task left in progress: resume it. Phase 2.3 is skipped, and
   Phase 3 starts by running the task's tests — criteria already covered by a test stay as
-  they are, RED applies to every criterion not yet covered.
+  they are, RED applies to every logic criterion not yet covered.
 - **An explicit ID waiting or blocked** — name what it waits on and stop. A `blocked` task was
   parked on purpose; `ck-lite set todo T-NN` unparks it — the user's call, never made here.
 - **No argument** — a `doing` task is unfinished work and comes first:
@@ -213,7 +213,8 @@ the session has no `TaskCreate`), never batched to the end.
 ## PHASES 3–4: RED, GREEN, CLEANUP
 
 `Read` [tdd-cycle.md](../../references/tdd-cycle.md) and follow it whole: **RED** (no
-implementation file before an observed failing test), GREEN, the bounded cleanup pass, and the
+implementation file before an observed failing test, for every logic criterion — a criterion
+[checked by review](../../references/tdd-cycle.md#which-criteria-get-a-test) gets none), GREEN, the bounded cleanup pass, and the
 own check (its tests and changed files, never the suite). Inline, each touched path not yet in `files:` is recorded with
 `ck-lite files T-05 <path>…`, and a dependency researched under GREEN gets its `## Stack`
 line `Edit`ed into `_ck-code-lite/docs/ARCHITECTURE.md` here.
@@ -335,9 +336,10 @@ that command as the next step.
 
 ## RULES
 
-- **Never edit or create an implementation file before a test run has been observed
-  failing.** No test runner → stop and ask; never assume the exception. The one carve-out is
-  a QUICK value change that no test asserts, noted in the plan.
+- **Never edit or create an implementation file for a logic criterion before a test run has
+  been observed failing.** No test runner → stop and ask; never assume the exception. A
+  criterion checked by review gets no test — unsure means logic, a bug fix is always logic —
+  and a QUICK value change that no test asserts is noted in the plan.
 - **Never take the QUICK ROUTE on a task that fails one eligibility condition** or in
   PARALLEL MODE, never stay on it past a step-up condition, and never skip its Phase 5
   background run or the manual gate — QUICK drops ceremony, never a check.

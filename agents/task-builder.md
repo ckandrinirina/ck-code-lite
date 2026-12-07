@@ -91,7 +91,8 @@ heavy:        [<"<heavy spec you wrote or edited> — PASS | not run: <reason>">
 fidelity:     [<"Design fidelity …" or "Fidelity S-NN: …" line>, …]   # Design: or Replica: tasks only
 ```
 
-`done` only when every criterion has a passing test and the own check passed. A
+`done` only when every logic criterion has a passing test, every criterion checked by review
+is implemented ([tdd-cycle.md](../references/tdd-cycle.md#which-criteria-get-a-test)), and the own check passed. A
 missing verdict is read as `partial`. The orchestrator verifies from git regardless.
 
 ## Constraints
@@ -117,8 +118,9 @@ missing verdict is read as `partial`. The orchestrator verifies from git regardl
   stopped service, a stale cache), not the code, record its fix once it works:
   `ck-lite-release learn qa,on-error '<regex matching the error line>' '<the fix>'`. Never
   record a code bug.
-- Never create or edit an implementation file before a test run has been observed failing,
-  unless your prompt carries a settled test exception.
+- Never create or edit an implementation file for a logic criterion before a test run has been
+  observed failing, unless your prompt carries a settled test exception. Never write a test for
+  a criterion checked by review; unsure means logic.
 - Never write a wait loop — `until`/`while … sleep`, a `pgrep`, a poll of a task's output
   file. `ck-lite-qa wait <T-NN>` in the foreground is the only way to wait; a loop outlives
   you and some never end.

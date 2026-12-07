@@ -1,9 +1,9 @@
 ---
 name: start
-description: Use when a project needs its ck-code-lite artifacts — creating _ck-code-lite/docs/ARCHITECTURE.md and _ck-code-lite/tasks/PLAN.md for a new idea, adopting an existing codebase into the workflow, or adding new tasks to an existing plan. Argument is an optional feature description or spec-file path.
-argument-hint: "[feature description | path/to/spec.md]"
+description: Use when a project needs its ck-code-lite artifacts — creating _ck-code-lite/docs/ARCHITECTURE.md and _ck-code-lite/tasks/PLAN.md for a new idea, adopting an existing codebase into the workflow, adding new tasks to an existing plan, or trimming an existing project's slow or oversized test suite without losing coverage (--tests). Argument is an optional feature description or spec-file path, or --tests.
+argument-hint: "[feature description | path/to/spec.md | --tests [--dry-run]]"
 effort: medium
-allowed-tools: Bash(git status*) Bash(git ls-files*) Bash(git rev-parse*) Bash(mkdir*) Bash(ls*) Bash(head*) Bash(node -e*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill
+allowed-tools: Bash(git status*) Bash(git log*) Bash(git ls-files*) Bash(git rev-parse*) Bash(mkdir*) Bash(ls*) Bash(head*) Bash(node -e*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill
 ---
 
 # Start — Architecture and Plan in One Pass
@@ -26,6 +26,11 @@ Output filtering (optional): [rtk.md](../../references/rtk.md).
 ## INPUT
 
 `$ARGUMENTS` is an optional feature description or a path to a spec file.
+
+- **`--tests`** (optionally `--dry-run`) — **TESTS mode**: skip Phases 1–6, read
+  [references/test-trim.md](references/test-trim.md) and follow T0–T5 whole. It trims the test
+  suite — fewer, faster tests that catch the same bugs — touches no plan, architecture doc or
+  production code, and leaves the result uncommitted for `/ck-code-lite:ship`. Phase 0 still runs.
 
 - **A path that exists** — read it as the source of requirements. A `_ck-code-lite/docs/replica/<slug>/REPLICA.md`
   is planned screen by screen ([replicate.md § Planning from a replica](../../references/replicate.md#planning-from-a-replica)):
@@ -196,9 +201,11 @@ than about eight implementation steps, split it before writing it.
 Each task carries:
 
 - A plain-language title describing the outcome, not the mechanism
-- `### Acceptance` — checkboxes that are observably true or false. Every criterion must
-  be something a test can assert.
-- `### Tasks` — the implementation steps, first of which is always the failing tests
+- `### Acceptance` — checkboxes that are observably true or false: a test asserts a logic
+  criterion, the reviewer and the manual test check the rest
+  ([which criteria get a test](../../references/tdd-cycle.md#which-criteria-get-a-test)).
+- `### Tasks` — the implementation steps, first of which is the failing tests whenever a
+  criterion has logic
 - `group:` — the feature it belongs to, a lowercase slug (`auth`, `export-csv`). One group per
   feature, so `/ck-code-lite:build --group <name>` and a bare `--auto` build that feature and
   nothing else ([groups](../../references/plan-format.md#groups)). EXTEND first runs
@@ -319,7 +326,8 @@ small project is noise. Never a block — the user decides when to graduate.
   no index, no archive. If the project needs that structure, it has outgrown lite — install `ck-code`
   and run `/ck-code:migrate`, which converts this plan and architecture doc in place.
 - **Never write a task larger than M.** Split it.
-- **Never write an acceptance criterion a test cannot assert.**
+- **Never write an acceptance criterion that is not observably true or false** — a test asserts it when it has logic, the reviewer and the manual test otherwise.
+- **`--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never ends on a red suite or a coverage drop** ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
 - **Never plan a backend task before the surface that exercises it** (Phase 5) — the app
   runs on fixtures first; each backend task replaces one fixture and is verified through
   the surface already built, never through a manual API client.

@@ -57,23 +57,51 @@ before the push. A task that writes no spec runs no e2e at all. Rules:
 
 ## RED — the failing test comes first
 
-**No implementation file is created or edited until a test run has been observed failing.**
-Absolute. The one carve-out is `build`'s inline QUICK route, for a cosmetic value no test
-asserts; a dispatched task-builder is never on it.
+**No implementation file is created or edited until a test run has been observed failing** —
+for every task with a logic criterion. Absolute. The carve-outs: a task whose every criterion is
+[checked by review](#which-criteria-get-a-test) writes no test and goes straight to GREEN, and
+`build`'s inline QUICK route changes a cosmetic value no test asserts.
+
+### Which criteria get a test
+
+Decide per `### Acceptance` checkbox, before RED. A test exists where a wrong edit could break
+behaviour **without** a compile, type or lint error; everywhere else the own check, the reviewer
+and the manual test already catch the break, and a test only adds runtime.
+
+| **Logic: test-first** | **Checked by review: no unit test** |
+|---|---|
+| business rules, pricing, totals, quotas, dates | static pages, layout, copy, labels, styles |
+| validation and parsing of input, formats, limits | config, wiring, routes, DI, the app entry, re-exports |
+| permissions, auth decisions, state transitions | CRUD that only passes a contract's fields through |
+| a non-trivial algorithm (sort, schedule, match, merge) | types, seed data, constants, a framework doing what it documents |
+| error handling the criterion names, a data migration | a component that only renders the props it is given |
+| every bug fix and manual-test finding: its regression test, always | |
+
+- **Unsure → logic.** A criterion that mixes both gets a test for its logic part only.
+- **Checked by review** still needs proof: the reviewer cites the `file:line` that meets it, the
+  own check is green, and the manual test exercises it. It is never `NOT-COVERED`.
+- A test that already asserts a value the task changes is still updated first, whatever the column.
+- **End-to-end specs** exist only for a critical journey — the path of a `must` requirement a
+  user would notice broken first — 3–5 for the whole plan, never one per task. They are heavy
+  ([heavy-tests.md](heavy-tests.md)).
+
+The RED line names the review-checked ones: `RED: 4 tests, 4 failing — AC3 checked by review (copy) — <first failure>`.
 
 **No test runner.** `test: (none)` stops the cycle. The caller presents the choice (name a
 test command, or record a documented exception) — never pick the exception, and never proceed
 as though RED happened. Under a recorded exception, RED and the own check's `own` are skipped and
 cleanup still applies; QA is told so with `exception: <reason>`.
 
-**Write the tests.** At least one per `### Acceptance` checkbox, following the nearest existing
+**Write the tests.** At least one per logic criterion, following the nearest existing
 test file — same framework, naming and layout. A test goes in the test file that mirrors the
 file under test (`cart.ts` → `cart.test.ts`, `Clip.cpp` → `ClipTests.cpp`), created when
 missing: never append to a catch-all file (`App.test.tsx`, `misc.test.ts`), and never mount
 the root `App` to test one component unless the criterion is about the app shell.
 `ck-lite-affected`, which scopes the background run, picks a test file by what it imports, so a
-file importing the whole app runs on every task. Add the obvious edge case per criterion (empty
-input, missing resource, boundary value) where one exists. Assert observable behaviour, never
+file importing the whole app runs on every task. Per file: the main path, plus the edge or error
+a criterion names or the code branches on — typically 3–8 cases, one parameterised test when
+several inputs drive the same behaviour. Never an edge case the code has no branch for, a test
+of a constant, config or static copy, or a test of what the framework documents. Assert observable behaviour, never
 implementation detail: a test that mirrors the code line for line passes a wrong one. An e2e
 test never opens a window in front of the user: follow [background-tests.md](background-tests.md)
 for its launch. Every temp file, directory, settings file, port or database a test creates gets
@@ -122,6 +150,10 @@ With tests green, one pass over the diff — the files this task touched, never 
 5. **Beyond the criteria** — an option, flag or config key no criterion asked for. Delete it.
 6. **Comments** — delete any the code already says; trim any longer than GREEN allows. A
    test's descriptive comment or a mandated file header is not a finding.
+7. **Tests this task added** — two that drive the same path to the same outcome (keep one, or
+   merge into a parameterised test), one of a criterion checked by review, one that asserts mock
+   calls or internals instead of output. Delete it. Never the only test of a logic criterion, a
+   regression test, or a test the task did not add.
 
 Also fix misleading names, and extract a function where one obviously wants to exist. Re-run
 the task's tests after each change — green stays green. Leave alone what the codebase makes

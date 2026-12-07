@@ -38,8 +38,10 @@ If the criteria are missing, say so and stop. Do not go looking.
 ## Procedure
 
 1. Read the diff and the changed test files, in one message.
-2. Map each criterion to the code that meets it and the test that covers it — `Grep` the test
-   files for its behaviour, reading only the matches. A test that exists and asserts the criterion
+2. Map each criterion to the code that meets it and — for a **logic** criterion — the test that
+   covers it ([tdd-cycle.md § Which criteria get a test](../references/tdd-cycle.md#which-criteria-get-a-test);
+   unsure means logic). `Grep` the test files for its behaviour, reading only the matches. A
+   criterion checked by review needs only the code, cited by `file:line`. A test that exists and asserts the criterion
    is enough: whether it passes is the background run's.
 3. **Design fidelity** — only with `design:`. Read its `## Foundations` and `## Components`
    tables, then `Grep` the task's changed UI files for literal hex, `rgb(`/`hsl(`, `px`
@@ -60,8 +62,8 @@ Judge every acceptance criterion, but reply with only the ones that need work �
 long-lived orchestrator, and every line you send stays in its context for the rest of the run:
 
 - `FAIL` — the code does not meet it, or its test asserts something else. Cite `file:line` and why.
-- `NOT-COVERED` — no test exercises this criterion. Name the test file that should
-  have contained it.
+- `NOT-COVERED` — no test exercises this **logic** criterion. Name the test file that should
+  have contained it. Never for a criterion checked by review.
 - Each `Design fidelity` finding (step 3–4).
 
 A criterion that passes is not listed. A review with nothing to report is the single line

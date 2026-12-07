@@ -37,6 +37,7 @@ too — and is carried over to `ck-code:build`.
 | `build` | no argument, or `--auto` when the request carried it (a `T-NN`, `--waves`, `--quick`, `--full` is lite only, dropped; ck-code takes `--quick` with a story path alone) | `ck-code:build` |
 | `ship` | no argument (a `T-NN` is dropped) | `ck-code:ship` |
 | `release` | any, same argument | `ck-code:release` |
+| `start` | `--tests`, with `--dry-run` when given | `ck-code:migrate --tests` (same flags) |
 | `start` | free text | `ck-code:plan --quick "<text>"` |
 | `start` | a spec path | `ck-code:plan <path>` |
 | `start` | empty | `ck-code:guide` (it names the next step) |
