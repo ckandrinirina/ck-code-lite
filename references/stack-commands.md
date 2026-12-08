@@ -6,7 +6,7 @@ Resolve the project's test, build and lint commands once, write them into
 ## Detect
 
 ```bash
-ls package.json Cargo.toml pyproject.toml go.mod Gemfile composer.json CMakeLists.txt 2>/dev/null
+ls package.json Cargo.toml pyproject.toml go.mod Gemfile composer.json CMakeLists.txt ProjectSettings/ProjectVersion.txt */ProjectSettings/ProjectVersion.txt 2>/dev/null
 ```
 
 ## Base table
@@ -20,6 +20,7 @@ ls package.json Cargo.toml pyproject.toml go.mod Gemfile composer.json CMakeList
 | `Gemfile` | Ruby | `bundle exec rspec` | (none) | `bundle exec rubocop` |
 | `composer.json` | PHP | `vendor/bin/phpunit` | (none) | `vendor/bin/phpcs` |
 | `CMakeLists.txt` | C / C++ | `ctest --test-dir build --output-on-failure -j "${CK_QA_JOBS:-4}"` ([§ 5](#5-ctest-runs-its-tests-in-parallel)) | `cmake --build build` | (none) |
+| `ProjectSettings/ProjectVersion.txt` | Unity (C#) | `ck-unity test editmode` ([§ 7](#7-unity--through-ck-unity)) | `ck-unity compile` | (none) |
 
 Several manifests can coexist (a Python backend beside a Node frontend). Record every
 stack found, and make each command self-contained — `cd api && pytest` — since every command
@@ -113,6 +114,27 @@ A suite that needs a database, a container or a running server (`test:integratio
 `test-integration` line on the same terms — never chained into `test`, a task runs only its
 own specs, and ship asks. Measured at 20–24 min a run when chained into every task's QA.
 Give it a `test-integration-one` line when its runner takes paths (`{files}`, as `test-one`).
+
+### 7. Unity — through ck-unity
+
+A Unity project (`ProjectSettings/ProjectVersion.txt`, at the root or one folder down) has no
+manifest a runner reads: its tests run inside the Unity Editor in batchmode. The
+[ck-unity](https://github.com/ckandrinirina/ck-unity) plugin wraps that; `/ck-unity:setup`
+writes these lines and the `.ck-heavy-tests` PlayMode line itself:
+
+```markdown
+- test: ck-unity test editmode
+- test-one: ck-unity test --files {files}
+- build: ck-unity compile
+- lint: (none)
+- test-e2e: ck-unity test playmode
+```
+
+Without ck-unity enabled, write `test: (none)` and name `/ck-unity:setup` under `## Commands`:
+a hand-written `Unity -batchmode -runTests …` line has no compact result and blocks on the
+open Editor. `ck-unity` exits 3 when the person's Editor has the main checkout open: the run
+asks them to close it, or runs the tests through the Editor bridge; worktrees and the QA lane
+are separate folders and are never blocked.
 
 ## Writing the result
 
