@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-08
+
+### Added
+- **start**: stack detection knows Unity (`ProjectSettings/ProjectVersion.txt`, at the root or one folder down) and writes ck-unity's commands (`ck-unity test editmode`, `test-one: ck-unity test --files {files}`, `build: ck-unity compile`, `test-e2e: ck-unity test playmode`); without ck-unity it writes `test: (none)` and names `/ck-unity:setup`.
+
 ## [2.2.0] — 2026-12-07
 
 No test runs twice on the same code: a test that will run later is not launched now.
