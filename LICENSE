@@ -1,0 +1,50 @@
+CK Claude Plugins — Proprietary License
+
+Copyright (c) 2026 ANDRINIRINA Erick (ckandrinirina). All rights reserved.
+
+This license covers the CK Claude Code plugins (ck-code, ck-code-lite,
+ck-oneshot, ck-tools, ck-unity), their marketplace and documentation site, and
+every file in the repository that contains this file (the "Software"), from
+the first commit published with this file.
+
+1. Permission to use
+   You may install the Software through its Claude Code plugin marketplace and
+   use it, free of charge, for personal or commercial work. Output that the
+   Software helps you produce (your own code, documents and projects) belongs
+   to you.
+
+2. What needs written permission
+   Without prior written permission from the copyright holder, you may not:
+   a. modify, adapt, translate or create derivative works of the Software;
+   b. copy, fork, mirror, redistribute, republish, sublicense, sell or rent the
+      Software or any part of it, in original or modified form, including as a
+      plugin, skill, agent, marketplace or template of your own;
+   c. remove or alter this license or any copyright notice.
+   Forking this repository on GitHub, as GitHub's Terms of Service allow, does
+   not grant any of these rights.
+
+3. Requesting permission
+   Open an issue at https://github.com/ckandrinirina/ck-claude-plugins/issues
+   or contact the copyright holder. Permission is valid only in writing and
+   only for what it names.
+
+4. Contributions
+   By submitting a contribution (pull request, patch or suggestion), you grant
+   the copyright holder a perpetual, worldwide, royalty-free right to use,
+   modify and distribute it as part of the Software under any license.
+
+5. Earlier versions
+   Copies of the Software obtained before this license was added were released
+   under the MIT License and remain under it. This license applies to all later
+   versions.
+
+6. Termination
+   Any use outside these terms ends your permission to use the Software.
+
+7. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+   IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+   CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -521,4 +521,4 @@ the table above.
 
 ## License
 
-MIT
+Proprietary © 2026 ckandrinirina. All rights reserved. Free to install and use; modifying, forking for redistribution or republishing needs written permission. See [LICENSE](LICENSE). Versions released before this license remain under MIT.
