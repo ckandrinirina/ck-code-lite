@@ -1,6 +1,6 @@
 ---
 name: report
-description: Use when the user says something in ck-code-lite itself is broken — one of its skills, scripts, hooks or its band did the wrong thing — and wants it reported, when the ck-code-lite auto-report hook flagged a crash in its own scripts (`--auto <signature>`), or when a ck-code-lite guarantee visibly failed in this session. Not for a bug in the user's own project. Argument is optional `--auto <signature>` or the user's own words.
+description: Use when something in ck-code-lite itself is broken — a skill, script, hook or band did the wrong thing — and should be reported, or when its auto-report hook flagged a crash (`--auto`). Not for a bug in the user's own project.
 argument-hint: "[--auto <signature>] [what you saw]"
 allowed-tools: Bash(ck-lite-report show*) Bash(ck-lite-report dupes*) Bash(ck-lite-report scrub*) Bash(ck-lite-report env*) Read Write Skill
 ---
@@ -68,8 +68,14 @@ One `AskUserQuestion`, the scrubbed title and body in the preview:
 - `EDIT` — take their changes, redraft, ask again
 - `DON'T FILE` — keep the draft path, file nothing
 
+The title is user-derived text: hold it in a variable through a quoted heredoc, never inside `"…"`.
+
 ```bash
-ck-lite-report file "<title>" <draft> [<sig>]   # prints `filed: <url>`
+TITLE=$(cat <<'TITLE'
+<title>
+TITLE
+)
+ck-lite-report file "$TITLE" <draft> [<sig>]   # prints `filed: <url>`
 ck-lite-report comment <N> <draft>              # the COMMENT ON #N answer
 ```
 

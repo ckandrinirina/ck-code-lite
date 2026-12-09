@@ -1,6 +1,6 @@
 ---
 name: start
-description: Use when a project needs its ck-code-lite artifacts — creating _ck-code-lite/docs/ARCHITECTURE.md and _ck-code-lite/tasks/PLAN.md for a new idea, adopting an existing codebase into the workflow, adding new tasks to an existing plan, or trimming an existing project's slow or oversized test suite without losing coverage (--tests). Argument is an optional feature description or spec-file path, or --tests.
+description: Use when a project needs its ck-code-lite artifacts — an architecture doc and a task plan for a new idea, adopting an existing codebase, adding tasks to an existing plan — or when a slow or oversized test suite should be trimmed (--tests).
 argument-hint: "[feature description | path/to/spec.md | --tests [--dry-run]]"
 effort: medium
 allowed-tools: Bash(git status*) Bash(git log*) Bash(git ls-files*) Bash(git rev-parse*) Bash(mkdir*) Bash(ls*) Bash(head*) Bash(node -e*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill

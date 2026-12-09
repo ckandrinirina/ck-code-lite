@@ -1,6 +1,6 @@
 # ck-code-lite
 
-Four skills. Two files. Ship an app fast without losing the steps that keep it correct.
+Five skills. Two files. Ship an app fast without losing the steps that keep it correct.
 
 `ck-code-lite` is the fast path: describe what you want, get an architecture doc and a
 flat task list, then build tasks one at a time — each with a failing test first wherever it carries logic, a bounded

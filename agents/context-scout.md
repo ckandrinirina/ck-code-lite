@@ -1,6 +1,6 @@
 ---
 name: context-scout
-description: Use when a ck-code-lite skill needs to know which code a story, task, bug or question touches before acting — finds the files, symbols, call sites, tests and local conventions on a cheap model and returns a compact brief, so the main agent never explores the codebase itself.
+description: Use when a ck-code-lite skill needs to know which code a story, task, bug or question touches — returns the files, symbols, call sites, tests and local conventions as a compact brief from a cheap model.
 tools: Read, Bash, Grep, Glob, REPL
 model: haiku
 effort: low

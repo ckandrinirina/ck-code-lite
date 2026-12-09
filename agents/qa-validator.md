@@ -6,6 +6,7 @@ model: haiku
 effort: low
 experimental:
   cacheTtl: "1h"
+color: yellow
 ---
 
 # qa-validator

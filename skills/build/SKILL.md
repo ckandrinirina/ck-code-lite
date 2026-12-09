@@ -1,6 +1,6 @@
 ---
 name: build
-description: Use when a task from the ck-code-lite plan needs implementing end-to-end with tests, when a task left in progress needs finishing, when several independent tasks can be built at once in isolated worktrees, or when the remaining plan should run in dependency-ordered waves. Argument is an optional task ID such as T-03 (with `--quick` or `--full`), several IDs, `--group [name]` (one feature) or `--waves`, optionally with `--auto` to run to the end unasked; with no argument, picks interactively.
+description: Use when a task from the ck-code-lite plan needs implementing end-to-end with tests, a task left in progress needs finishing, several independent tasks can be built at once in worktrees, or the remaining plan should run in dependency-ordered waves.
 argument-hint: "[T-NN [--quick|--full] | T-NN T-NN … | --group [name] | --waves] [--auto]"
 effort: high
 allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*) Bash(git rev-parse*) Bash(git checkout*) Bash(git switch*) Bash(git add*) Bash(git commit*) Bash(git merge*) Bash(git worktree*) Bash(cd*) Bash(ck-lite*) Bash(npm view*) Bash(pip index*) Bash(cargo search*) Bash(go list*) Bash(gem search*) Bash(npx -y ctx7*) WebSearch mcp__context7__resolve-library-id mcp__context7__query-docs mcp__plugin_context7_context7__resolve-library-id mcp__plugin_context7_context7__query-docs Skill

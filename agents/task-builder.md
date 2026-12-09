@@ -1,10 +1,11 @@
 ---
 name: task-builder
-description: Use when ck-code-lite:build PARALLEL MODE dispatches one task from _ck-code-lite/tasks/PLAN.md for test-first implementation — in its own worktree when peers run beside it, or solo on the orchestrator's branch in the main checkout — and needs a verdict back.
+description: Use when ck-code-lite:build dispatches one task from the plan for test-first implementation — in its own worktree when peers run beside it, or solo in the main checkout — and needs a verdict back.
 model: sonnet
 effort: high
 experimental:
   cacheTtl: "1h"
+color: green
 ---
 
 # task-builder

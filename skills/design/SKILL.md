@@ -1,6 +1,6 @@
 ---
 name: design
-description: Use when a UI project should be designed before building, in Claude Design or in Figma, when a finished Claude Design project or Figma file should be linked by URL or refreshed, when the linked design should be previewed in a browser, or when an existing app (website, desktop or mobile app, CLI) should be copied. Also when a claude.ai/design, claude.ai/artifact or figma.com URL is pasted. Argument is an optional idea, spec path, design URL, `figma [idea]`, `preview`, or `replicate <source>`.
+description: Use when a UI project should be designed before building in Claude Design or Figma, a design linked, refreshed or previewed, or an existing website, app or CLI copied. Also when a claude.ai/design, claude.ai/artifact or figma.com URL is pasted.
 argument-hint: "[idea | path/to/spec.md | claude.ai/design, claude.ai/artifact or figma.com URL | figma [idea] | preview | link | replicate <url|app|cli cmd|path>]"
 effort: high
 allowed-tools: Bash(git rev-parse*) Bash(ls*) Bash(grep*) Bash(mkdir*) Bash(shasum*) Bash(cp*) Bash(ck-lite*) Bash(pbcopy*) Bash(wl-copy*) Bash(xclip*) DesignSync Artifact Skill

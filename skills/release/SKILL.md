@@ -1,6 +1,6 @@
 ---
 name: release
-description: Use when a new version of the project should be released — bumping the version, tagging, and starting the build that publishes the installers or packages — or when a release stopped half way, or its build failed (an exhausted GitHub Actions budget, a missing secret, a build that never started). Argument is an optional version X.Y.Z or a bump (patch, minor, major).
+description: Use when a new version of the project should be released — version bump, tag, and the build that publishes installers or packages — or when a release stopped half way or its build failed (Actions budget, missing secret, build never started).
 argument-hint: "[X.Y.Z | patch | minor | major]"
 effort: medium
 allowed-tools: Bash(ck-lite-release*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git fetch*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(git tag*) Bash(git ls-remote*) Bash(git rev-parse*) Bash(gh pr create*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh workflow*) Bash(gh run*) Bash(gh release*) Bash(gh repo view*) Bash(date*) Skill
