@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.3] — 2026-12-10
+
+### Fixed
+- **ck-lite-qa, ck-lite-release, ck-lite-heavy**: text piped into `grep -q` could, rarely, read a match as "not found" (a `pipefail` race). It could miss a lane turned off, a lesson, the suggested version bump, a budget-blocked build or a heavy test file. The checks no longer depend on that pipe.
+
 ## [2.3.2] — 2026-12-10
 
 ### Fixed
