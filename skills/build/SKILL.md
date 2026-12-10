@@ -334,8 +334,15 @@ Print a short summary: what was built, files changed, tests added, QA verdict. T
 ship answer without asking again — `SHIP` invokes `/ck-code-lite:ship T-NN`, `SKIP` prints
 that command as the next step.
 
+**Tidy**, last, shipped or not: `ck-lite-qa tidy` removes the containers this checkout's tests started,
+stops the compose services they left up (data kept) and frees the background checkout. Its lines go
+in the summary. "A run is still going" → run it when that run's notification arrives.
+
 ## RULES
 
+- **Never end a run without `ck-lite-qa tidy`** (Phase 7; after the last wave in PARALLEL MODE), and
+  never remove a container, volume or image with `docker` by hand — what is not provably the
+  tests' belongs to the user.
 - **Never edit or create an implementation file for a logic criterion before a test run has
   been observed failing.** No test runner → stop and ask; never assume the exception. A
   criterion checked by review gets no test — unsure means logic, a bug fix is always logic —

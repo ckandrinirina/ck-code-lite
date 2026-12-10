@@ -98,8 +98,9 @@ before new work.
 
 One per repository under `~/.ck-qa/lanes` (`CK_QA_LANE_DIR`), a detached worktree locked as `ck-qa
 lane`, made and removed by the script alone: never a task's worktree. Its `node_modules` are
-copies, copy-on-write where the disk can; build output is real. It stays warm for the next run; `ck-lite-qa lane-free`
-removes it, as does 7 days without use.
+copies, copy-on-write where the disk can; build output is real. It stays warm for the next run of the build.
+`ck-lite-qa tidy`, the last step of a build, frees it with the tests' containers; so do
+`ck-lite-qa lane-free` (the lane alone) and 7 days without use.
 
 ## Rules
 

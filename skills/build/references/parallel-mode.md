@@ -311,7 +311,7 @@ this session still looping on a QA run is a leftover; put its `stopped N` line i
 Then `ck-lite sweep "$TARGET" --list` once more, offered the P1 way, for agent worktrees that
 went stale since.
 
-When the gate is green, `ck-lite-qa lane-free`; with a run still pending, the report names it.
+When the gate is green, `ck-lite-qa tidy` (the tests' containers and the background checkout); with a run still pending, the report names it.
 
 Then **reconcile before reporting**: return to base, `ck-lite worktrees "$TARGET"`, and classify
 every worktree **this run created** (the ledger names each one):

@@ -107,7 +107,9 @@ implementation detail: a test that mirrors the code line for line passes a wrong
 test never opens a window in front of the user: follow [background-tests.md](background-tests.md)
 for its launch. Every temp file, directory, settings file, port or database a test creates gets
 a per-run unique name (`mkdtemp`, the framework's tmp fixture, a random port) — the same suite
-runs at once in sibling worktrees, and a fixed name makes them collide at random.
+runs at once in sibling worktrees, and a fixed name makes them collide at random. A test removes what it creates in its teardown, also
+when it fails. A service container you start by hand for the tests carries the label that lets
+`ck-lite-qa tidy` remove it: `docker run --label ck.test="$(git rev-parse --show-toplevel)" …`.
 
 **Confirm they fail**, then report one line:
 

@@ -9,8 +9,18 @@ set -uo pipefail
 
 ROOT="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)"
 PATH="$ROOT/bin:$PATH"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/ck-lite-smoke.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+# Every scratch folder of the suite sits under one, removed however the suite ends: macOS's
+# bare mktemp ignores TMPDIR, and an interrupted run used to leave its folders behind for good.
+SMOKE_TMP="${TMPDIR:-/tmp}"; SMOKE_TMP="$(command mktemp -d "${SMOKE_TMP%/}/ck-lite-smoke.XXXXXX")"
+mktemp() {
+  case "$*" in
+    "") command mktemp "$SMOKE_TMP/f.XXXXXX" ;;
+    -d) command mktemp -d "$SMOKE_TMP/d.XXXXXX" ;;
+    *) command mktemp "$@" ;;
+  esac
+}
+WORK="$(mktemp -d)"
+trap 'rm -rf "${SMOKE_TMP:?}"' EXIT
 PASS=0; FAIL=0
 
 ok()   { printf 'ok      %s\n' "$1"; PASS=$((PASS + 1)); }
@@ -848,6 +858,68 @@ rm -f "$RG/n"; RW_OUT="$(FAKE_PENDING=99 POLLS=3 RW)"; RW_RC=$?
 eq  "release watch: still running at the cap exits 3" "3" "$RW_RC"
 has "release watch: still running at the cap prints RUNNING" "RUNNING" "$RW_OUT"
 rm -rf "$RG"
+
+
+# ---- ck-lite-qa: what the tests leave behind (tidy, the ck.test label, temp folders) --------------
+echo "== ck-lite-qa: what the tests leave behind"
+TD="$(mktemp -d)"; TD="$(cd "$TD" && pwd -P)"; mkdir -p "$TD/repo/api" "$TD/tmp" "$TD/bin" "$TD/home"
+git -C "$TD/repo" init -q && git -C "$TD/repo" config user.email t@t && git -C "$TD/repo" config user.name t
+echo x >"$TD/repo/f" && git -C "$TD/repo" add f && git -C "$TD/repo" commit -qm init
+# a docker that keeps its containers in $TD/ps, one `docker ps` row each, and logs every call
+cat >"$TD/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+US="$(printf '\037')"; printf '%s\n' "$*" >>"$TD/calls"
+drop() { for i in "$@"; do grep -v "^$i$US" "$TD/ps" >"$TD/ps.n"; mv "$TD/ps.n" "$TD/ps"; echo "$i"; done; }
+case "$1" in
+  version) echo 27 ;;
+  ps) cat "$TD/ps" ;;
+  run) shift; l=""; n=""; st=running
+       while [ $# -gt 0 ]; do case "$1" in --label) l="${2#ck.test=}"; shift ;; --name) n="$2"; shift ;; --exited) st=exited ;; esac; shift; done
+       printf '%s\n' "id-$n$US$st$US$US$US$US$n$US$l" >>"$TD/ps" ;;
+  compose) printf '%s\n' "id-db${US}running$US$TD/repo/api${US}api$US${US}db$US" >>"$TD/ps" ;;
+  tc) printf '%s\n' "id-tc${US}running$US$US${US}true${US}ryuk$US" >>"$TD/ps" ;;
+  rm) shift; for a in "$@"; do case "$a" in -*) ;; *) drop "$a" ;; esac; done ;;
+  stop) shift; for i in "$@"; do echo "$i"; done ;;
+esac
+exit 0
+DOCKER
+chmod +x "$TD/bin/docker"; export TD
+printf '%s\n' "id-dev$(printf '\037')running$(printf '\037\037\037\037')mydev$(printf '\037')" >"$TD/ps"
+: >"$TD/calls"
+TQ() { ( cd "$TD/repo" && env -u CK_QA_DOCKER HOME="$TD/home" CK_QA_LANE_DIR="$TD/lanes" TMPDIR="$TD/tmp" PATH="$TD/bin:$PATH" ck-lite-qa "$@" 2>&1 ); }
+TQ_OUT="$(TQ run X-1 t='docker run -d --name live redis; docker run --name dead --exited redis; docker compose up -d; docker tc')"
+has "tidy: docker run inside a check is labelled with the checkout" "run --label ck.test=$TD/repo -d --name live redis" "$(cat "$TD/calls")"
+has "tidy: a stopped container the check started is removed at its end" "rm -f -v id-dead" "$(cat "$TD/calls")"
+has "tidy: one still running is reported with the way out" "ck-lite-qa tidy' at the end of the build frees them" "$TQ_OUT"
+lacks "tidy: the run itself never removes a running one" "id-live" "$(cat "$TD/calls")"
+eq "tidy: the docker shim is gone after the run" "0" "$(ls -d "$TD"/tmp/ck-qa-shim.* 2>/dev/null | wc -l | tr -d ' ')"
+TQ start X-2 t=true >/dev/null; TQ wait X-2 --end >/dev/null
+eq "tidy: start leaves no temp folder behind" "0" "$(ls -d "$TD"/tmp/ck-qa-start.* 2>/dev/null | wc -l | tr -d ' ')"
+TQ start X-3 'bad label=true' >/dev/null; TQ start X-3 >/dev/null
+eq "tidy: nor does a start that is refused" "0" "$(ls -d "$TD"/tmp/ck-qa-start.* 2>/dev/null | wc -l | tr -d ' ')"
+eq "tidy: the lane stands until the build is over" "1" "$(find "$TD/lanes" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
+# a run still going: nothing may be touched
+CK_QA_WAIT=0 CK_LITE_QA_WAIT=0 TQ run X-4 t='sleep 4' >/dev/null; : >"$TD/calls"
+has "tidy: does nothing while a run is going" "nothing touched, a run is still going" "$(TQ tidy)"
+lacks "tidy: and no container is removed or stopped then" "id-" "$(grep -E '^(rm|stop)' "$TD/calls")"
+TQ wait X-4 --end >/dev/null; : >"$TD/calls"
+TQ_OUT="$(TQ tidy)"
+has "tidy: removes the running test containers" "id-live id-tc" "$(grep '^rm' "$TD/calls")"
+eq "tidy: stops the compose service the tests started, never removes it" "stop id-db" "$(grep '^stop' "$TD/calls")"
+lacks "tidy: a container no test started is untouched" "id-dev" "$(grep -E '^(rm|stop)' "$TD/calls")"
+lacks "tidy: no volume is named for removal" "volume rm" "$(cat "$TD/calls")"
+has "tidy: frees the lane" "lane freed" "$TQ_OUT"
+eq "tidy: the lane folder is gone" "0" "$(find "$TD/lanes" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+: >"$TD/calls"; TQ tidy >/dev/null
+lacks "tidy: a second one finds nothing to do" "id-" "$(grep -E '^(rm|stop)' "$TD/calls")"
+# a worktree's containers go with it, whoever started them
+git -C "$TD/repo" worktree add -q "$TD/repo/.claude/worktrees/w" -b w
+printf '%s\n' "id-w$(printf '\037')running$(printf '\037\037\037\037')w-redis$(printf '\037')$TD/repo/.claude/worktrees/w" >>"$TD/ps"; : >"$TD/calls"
+TQ tidy >/dev/null
+lacks "tidy: another checkout's test container is left to it" "id-w" "$(grep -E '^(rm|stop)' "$TD/calls")"
+TQ docker-free "$TD/repo/.claude/worktrees/w" >/dev/null
+has "docker-free: takes a worktree's labelled container too" "rm -f -v id-w" "$(cat "$TD/calls")"
+rm -rf "$TD"; unset TD
 
 echo "== ck-lite-bootstrap: plugin guard for clones and cloud sessions"
 GB="$(mktemp -d)"; mkdir -p "$GB/repo" "$GB/cfg" "$GB/stub"

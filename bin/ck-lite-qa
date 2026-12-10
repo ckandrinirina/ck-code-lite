@@ -13,6 +13,7 @@
 #   ck-lite-qa waive <id> "<reason>"
 #   ck-lite-qa lane-free
 #   ck-lite-qa docker-free <worktree-path>…
+#   ck-lite-qa tidy
 #   ck-lite-qa docker-orphans
 #   ck-lite-qa reap
 #
@@ -71,6 +72,9 @@
 # A run prunes this runner's logs and records older than CK_QA_KEEP_DAYS (default 7),
 #        and removes the stopped Docker containers and unused volumes its commands
 #        created here (CK_QA_DOCKER=0 turns that off).
+# tidy   at the end of a build: removes the containers the test commands started in this
+#        checkout, running or not, stops the compose services they left up (data kept), and
+#        frees the lane. Does nothing while a run is going.
 
 set -uo pipefail
 
@@ -282,8 +286,11 @@ slot_env() {
 # and the Docker VM's disk never shrinks by itself. Only what is provably this checkout's is
 # removed: a container whose compose working dir is inside it, or a testcontainers one,
 # created during the run and stopped by its end, with the volumes it created that nothing
-# uses any more, plus the stopped containers of a removed worktree. A container still running
-# is only reported. CK_QA_DOCKER=0 turns the Docker part off.
+# uses any more, plus the stopped containers of a removed worktree. A plain `docker run` says
+# nothing about who started it, so the commands find a `docker` first on PATH that adds
+# --label ck.test=<checkout> to `docker run` and `docker create`: that label is the proof. A
+# container still running is reported, since the next run may want it, and goes with `tidy` at the end of
+# the build. CK_QA_DOCKER=0 turns the Docker part off.
 QA_TAG="$(basename -- "$0" .sh)"
 KEEP_DAYS="${CK_QA_KEEP_DAYS:-7}"
 case "$KEEP_DAYS" in ''|*[!0-9]*|0) KEEP_DAYS=7 ;; esac
@@ -300,7 +307,8 @@ qa_prune() {
   [ -z "$(find "$mark" -maxdepth 0 -mmin -1440 2>/dev/null)" ] || return 0
   : >"$mark" 2>/dev/null || return 0
   find "$TMP" -maxdepth 1 -type f -name "${prefix}[0-9]*.log*" -mtime +"$KEEP_DAYS" -exec rm -f {} + 2>/dev/null
-  find "$TMP" -maxdepth 1 -type f -name "${prefix}qa-index.*" -mmin +1440 -exec rm -f {} + 2>/dev/null
+  find "$TMP" -maxdepth 1 -type f \( -name "${prefix}qa-index.*" -o -name 'ck-qa-index.*' \) -mmin +1440 -exec rm -f {} + 2>/dev/null
+  find "$TMP" -maxdepth 1 -type d \( -name 'ck-qa-start.??????' -o -name 'ck-qa-shim.??????' \) -mmin +1440 -user "$(id -u)" -exec rm -rf {} + 2>/dev/null
   for d in "$@"; do
     [ -d "$d" ] || continue
     find "$d" -mindepth 1 -maxdepth 3 -type f -mtime +"$KEEP_DAYS" -exec rm -f {} + 2>/dev/null
@@ -309,7 +317,7 @@ qa_prune() {
   return 0
 }
 
-DK_ON=0; DK_C0=""; DK_V0=""
+DK_ON=0; DK_C0=""; DK_V0=""; DK_SHIM=""; DK_PATH=""
 
 dk_up() {  # 0 when a Docker daemon answers within 5 s, so a stopped VM never stalls a run
   local p i=0
@@ -324,9 +332,9 @@ dk_up() {  # 0 when a Docker daemon answers within 5 s, so a stopped VM never st
 }
 
 # One row per container, fields separated by $US: id, state, compose working dir, compose project,
-# testcontainers flag, name.
+# testcontainers flag, name, checkout whose tests started it (ck.test).
 dk_ps() {
-  docker ps -a --no-trunc --format "{{.ID}}$US{{.State}}$US{{.Label \"com.docker.compose.project.working_dir\"}}$US{{.Label \"com.docker.compose.project\"}}$US{{.Label \"org.testcontainers\"}}$US{{.Names}}" 2>/dev/null
+  docker ps -a --no-trunc --format "{{.ID}}$US{{.State}}$US{{.Label \"com.docker.compose.project.working_dir\"}}$US{{.Label \"com.docker.compose.project\"}}$US{{.Label \"org.testcontainers\"}}$US{{.Names}}$US{{.Label \"ck.test\"}}" 2>/dev/null
 }
 
 under() { case "$1/" in "$2"/*) return 0 ;; esac; return 1; }   # path $1 is $2 or inside it
@@ -336,7 +344,29 @@ dk_mark() {  # before the commands: what already exists is never touched
   DK_ON=1
   DK_C0="$(dk_ps | cut -d "$US" -f1)"
   DK_V0="$(docker volume ls -q 2>/dev/null)"
+  dk_shim "$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
 }
+
+# Puts a `docker` first on PATH, for this run's commands only, that labels what `docker run` and
+# `docker create` start with checkout $1 and hands everything else to the real one unchanged.
+dk_shim() {
+  local real q="s/'/'\\\\''/g"
+  real="$(command -v docker)"; case "$real" in /*) ;; *) return 0 ;; esac
+  DK_SHIM="$(mktemp -d "$TMP/ck-qa-shim.XXXXXX")" || { DK_SHIM=""; return 0; }
+  { echo '#!/bin/sh'
+    printf "real='%s'; label='ck.test=%s'\n" "$(printf '%s' "$real" | sed "$q")" "$(printf '%s' "$1" | sed "$q")"
+    echo 'case "$1 ${2:-}" in'
+    echo '  "run "*|"create "*) c="$1"; shift; exec "$real" "$c" --label "$label" "$@" ;;'
+    echo '  "container run"|"container create") c="$2"; shift 2; exec "$real" container "$c" --label "$label" "$@" ;;'
+    echo 'esac'
+    echo 'exec "$real" "$@"'
+  } >"$DK_SHIM/docker" && chmod 700 "$DK_SHIM/docker" || { rm -rf -- "$DK_SHIM"; DK_SHIM=""; return 0; }
+  DK_PATH="$PATH"; PATH="$DK_SHIM:$PATH"; export PATH
+}
+dk_unshim() { [ -n "$DK_SHIM" ] || return 0; PATH="$DK_PATH"; export PATH; rm -rf -- "$DK_SHIM"; DK_SHIM=""; }
+
+# Where the ids of the containers a run left running in checkout $1 are kept, for `tidy`.
+dk_left() { printf '%s/docker-%s' "$STAMPS" "$(printf '%s' "$1" | cksum | cut -d' ' -f1)"; }
 
 # The compose project name a worktree directory named $1 gets by default — the only name
 # provably its own: a compose file in a subfolder is named after that folder, and two
@@ -369,25 +399,27 @@ EOF
 # After the commands, for checkout $1: removes what the run left behind and prints one line
 # when it removed or found anything.
 dk_sweep() {
-  local top="$1" wts id st wd pj tc nm own c ids="" projs=" " fprojs=" " run="" fresh="" v r
+  local top="$1" wts id st wd pj tc nm ct own c ids="" projs=" " fprojs=" " run="" fresh="" v r
+  dk_unshim
   [ "$DK_ON" = 1 ] && dk_up || return 0
   wts="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" \
     && wts="$(dirname -- "$wts")/.claude/worktrees"
-  while IFS="$US" read -r id st wd pj tc nm; do
+  while IFS="$US" read -r id st wd pj tc nm ct; do
     [ -n "$id" ] || continue
     own=""
     case "$NL$DK_C0$NL" in *"$NL$id$NL"*) ;; *)
       # a worktree nested in this checkout is its own checkout, never this run's
       { [ -n "$wd" ] && under "$wd" "$top" && { [ -z "$wts" ] || under "$top" "$wts" || ! under "$wd" "$wts"; }; } \
-        || [ "$tc" = true ] && own=fresh ;;
+        || [ "$tc" = true ] || [ "$ct" = "$top" ] && own=fresh ;;
     esac
     # a removed worktree's container: its directory is gone, nothing can use it again
-    if [ -n "$wd" ] && [ -n "$wts" ] && under "$wd" "$wts"; then
-      c="${wd#"$wts"/}"; c="${c%%/*}"; [ -d "$wts/$c" ] || own=gone
+    v="${wd:-$ct}"
+    if [ -n "$v" ] && [ -n "$wts" ] && under "$v" "$wts"; then
+      c="${v#"$wts"/}"; c="${c%%/*}"; [ -d "$wts/$c" ] || own=gone
     fi
     [ -n "$own" ] || continue
     case "$st" in
-      running|restarting|paused) run="$run $nm"; continue ;;
+      running|restarting|paused) run="$run $nm"; [ "$own" = gone ] || echo "$id" >>"$(dk_left "$top")"; continue ;;
     esac
     ids="$ids $id"
     [ -n "$pj" ] || continue
@@ -403,15 +435,41 @@ $(docker volume ls -q 2>/dev/null)
 EOF
   r="$(dk_remove "$ids" "$projs" "$fprojs" "$fresh")"
   [ "$r" = "0 0" ] || echo "$QA_TAG: Docker — removed ${r% *} stopped container(s) and ${r#* } volume(s) the test commands left behind"
-  [ -z "$run" ] || echo "$QA_TAG: NOTE — still running from the test commands:$run (docker compose down -v where they started frees them and their volumes)"
+  [ -z "$run" ] || echo "$QA_TAG: NOTE — still running from the test commands:$run ('$QA_TAG tidy' at the end of the build frees them)"
   return 0
 }
 
-# Every container whose compose working dir is linked worktree $1 or inside it — running
-# or not — and the volumes of its own compose project: the worktree is being parked or
+# At the end of a build, for checkout $1: removes the containers its test commands started
+# (ck.test label, testcontainers), running or not, with their anonymous volumes. A compose
+# service they left running is only stopped: the project may keep its dev data in it.
+dk_tidy() {
+  local top="$1" left id st wd pj tc nm ct ids="" stop="" r n=0
+  dk_up || return 0
+  left="$(cat "$(dk_left "$top")" 2>/dev/null)"
+  while IFS="$US" read -r id st wd pj tc nm ct; do
+    [ -n "$id" ] || continue
+    if [ "$ct" = "$top" ]; then ids="$ids $id"; continue; fi
+    case "$NL$left$NL" in *"$NL$id$NL"*) ;; *) continue ;; esac
+    if [ "$tc" = true ]; then ids="$ids $id"
+    elif [ -n "$wd" ] && under "$wd" "$top"; then
+      case "$st" in running|restarting|paused) stop="$stop $id" ;; esac
+    fi
+  done <<EOF
+$(dk_ps)
+EOF
+  r="$(dk_remove "$ids" " " " " "")"
+  # shellcheck disable=SC2086  # a word list of container ids
+  [ -z "$stop" ] || n="$(docker stop $stop 2>/dev/null | grep -c .)"
+  rm -f "$(dk_left "$top")"
+  [ "${r% *}" = 0 ] || echo "$QA_TAG: tidy — removed ${r% *} test container(s)"
+  [ "$n" = 0 ] || echo "$QA_TAG: tidy — stopped $n compose service(s) the tests had started, their data kept"
+}
+
+# Every container whose compose working dir is linked worktree $1 or inside it, or that its
+# tests started — running or not — and the volumes of its own compose project: the worktree is being parked or
 # removed. Refuses the main checkout. Prints one line when it removed anything.
 dk_free() {
-  local root gd cd id st wd pj tc nm ids="" projs=" " mine r
+  local root gd cd id st wd pj tc nm ct ids="" projs=" " mine r
   root="$(CDPATH='' cd -- "$1" 2>/dev/null && pwd -P)" || { echo "$QA_TAG: $1 — no such directory"; return 1; }
   gd="$(git -C "$root" rev-parse --absolute-git-dir 2>/dev/null)"
   cd="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
@@ -420,7 +478,8 @@ dk_free() {
   fi
   dk_up || return 0
   mine="$(own_proj "$(basename -- "$root")")"
-  while IFS="$US" read -r id st wd pj tc nm; do
+  while IFS="$US" read -r id st wd pj tc nm ct; do
+    wd="${wd:-$ct}"
     { [ -n "$id" ] && [ -n "$wd" ] && under "$wd" "$root"; } || continue
     ids="$ids $id"; [ "$pj" != "$mine" ] || projs="$projs$pj "
   done <<EOF
@@ -433,11 +492,12 @@ EOF
 # Prints "<name> <state> <working dir>" for each container of this repository whose
 # worktree directory under .claude/worktrees/ is gone — read-only, for the doctor.
 dk_orphans() {
-  local wts id st wd pj tc nm c
+  local wts id st wd pj tc nm ct c
   dk_up || return 0
   wts="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 0
   wts="$(dirname -- "$wts")/.claude/worktrees"
-  while IFS="$US" read -r id st wd pj tc nm; do
+  while IFS="$US" read -r id st wd pj tc nm ct; do
+    wd="${wd:-$ct}"
     { [ -n "$wd" ] && under "$wd" "$wts"; } || continue
     c="${wd#"$wts"/}"; c="${c%%/*}"
     [ -d "$wts/$c" ] || printf '%s %s %s\n' "$nm" "$st" "$wd"
@@ -977,6 +1037,7 @@ lane_start() {
   lane_init || die "start needs a git repository with a commit"
   top="$(git rev-parse --show-toplevel)"; pre="$(git rev-parse --show-prefix)"
   tmp="$(mktemp -d "$TMP/ck-qa-start.XXXXXX")" || die "cannot create a temporary folder"
+  LANE_TMP="$tmp"; trap 'rm -rf -- "${LANE_TMP:?}"' EXIT
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --at) at="${2:-}"; shift ;;
@@ -1104,6 +1165,20 @@ lane_free() {
   lane_remove "$LANE" "$LANE_MAIN" && echo "$QA_TAG: lane freed — $LANE"
 }
 
+# tidy — the end of a build: the containers its tests started, then the lane. Touches nothing
+# while a run is still going: its containers and its checkout are in use.
+qa_tidy() {
+  local d top
+  top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "tidy needs a git repository"
+  for d in "$(run_dir "")"*; do
+    [ -f "$d/pid" ] && [ ! -f "$d/rc" ] && kill -0 "$(cat "$d/pid")" 2>/dev/null || continue
+    echo "$QA_TAG: tidy — nothing touched, a run is still going; run it again when it ends"; return 0
+  done
+  dk_tidy "$top"
+  ! lane_init 2>/dev/null || [ ! -e "$LANE" ] || lane_free || return 0
+  echo "$QA_TAG: tidy — done"
+}
+
 # gate [<ref>] [--base <ref>|auto] [--again] — may <ref> (HEAD) be shipped? The latest run of each
 # command on this line of work decides, the records reachable from --base excluded. --again
 # starts every command that is not green on <ref>.
@@ -1218,9 +1293,10 @@ case "$CMD" in
                rc=0; for p in "$@"; do dk_free "$p" || rc=1; done; exit "$rc" ;;
   docker-orphans) dk_orphans; exit 0 ;;
   reap) qa_reap; exit 0 ;;
+  tidy) qa_tidy; exit 0 ;;
   run|__worker) ;;
-  -h|--help|"") sed -n '4,73p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-  *) die "unknown command: $CMD (state|run|green|start|wait|gate|waive|since|reap|lane-free|docker-free|docker-orphans)" ;;
+  -h|--help|"") sed -n '4,77p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) die "unknown command: $CMD (state|run|green|start|wait|gate|waive|since|reap|tidy|lane-free|docker-free|docker-orphans)" ;;
 esac
 shift
 ARGS=("$@")
