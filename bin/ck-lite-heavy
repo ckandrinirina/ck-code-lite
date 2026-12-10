@@ -203,7 +203,7 @@ case "$CMD" in
         [ "$#" -ge 1 ] || die "only needs a file"
         for f in "$@"; do
           case "$f" in "$TOP"/*) f="${f#"$TOP"/}" ;; ./*) f="${f#./}" ;; esac
-          printf '%s\n' "$f" | of_suite "$S" | grep -q . || die "$f is not a file of suite $S (paths are from the repo root)"
+          [ -n "$(printf '%s\n' "$f" | of_suite "$S")" ] || die "$f is not a file of suite $S (paths are from the repo root)"
           printf '%s\n' "$f"
         done >"$W/only" || exit 2
         build "$S" <"$W/only" ;;

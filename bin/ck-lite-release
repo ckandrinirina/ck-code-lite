@@ -65,7 +65,7 @@ match_text() {
   grep '^- ' "$LESSONS" | while IFS= read -r line; do
     re="$(printf '%s\n' "$line" | awk -F' :: ' '{print $2}')"
     [ -n "$re" ] || continue
-    printf '%s\n' "$text" | grep -Eiq -- "$re" 2>/dev/null && printf 'lesson: %s\n' "${line#- }"
+    grep -Eiq -- "$re" <<<"$text" 2>/dev/null && printf 'lesson: %s\n' "${line#- }"
   done
 }
 
@@ -134,8 +134,8 @@ facts() {
     count="$(git rev-list --count "$last"..HEAD 2>/dev/null)"
     subj="$(git log --format=%s%n%b "$last"..HEAD 2>/dev/null)"
     bump='patch'
-    printf '%s\n' "$subj" | grep -Eq '^feat(\(|:)' && bump=minor
-    printf '%s\n' "$subj" | grep -Eq '^[a-z]+(\([^)]*\))?!:|^BREAKING CHANGE' && bump=major
+    grep -Eq '^feat(\(|:)' <<<"$subj" && bump=minor
+    grep -Eq '^[a-z]+(\([^)]*\))?!:|^BREAKING CHANGE' <<<"$subj" && bump=major
     echo "last-tag: $last ($count commits since, suggests $bump)"
   else
     echo "last-tag: none"
@@ -169,7 +169,7 @@ facts() {
     done
 
     c="$(gh run list -R "$repo" -L 5 --json databaseId,conclusion -q '[.[] | select(.conclusion=="failure")][0].databaseId' 2>/dev/null)"
-    if [ -n "$c" ] && failed_annotations "$repo" "$c" | grep -Eiq -- "$BUDGET_RE"; then
+    if [ -n "$c" ] && grep -Eiq -- "$BUDGET_RE" <<<"$(failed_annotations "$repo" "$c")"; then
       echo "actions: blocked by budget (run $c)"; tags="$tags budget-blocked"
     fi
   fi

@@ -644,7 +644,7 @@ lane_trunk() {  # ref → where it left the trunk, what `auto` means; nothing wh
   done
   return 1
 }
-lane_off() { git show "$1:.ck-qa-lane" 2>/dev/null | grep -qx 'off'; }   # commit
+lane_off() { grep -qx 'off' <<<"$(git show "$1:.ck-qa-lane" 2>/dev/null)"; }   # commit
 # runs in the caller's checkout: the lane is off, or the sandbox refuses the worktree (.git/worktrees)
 # and keeps the caller waiting in its Bash call until the run ends
 lane_here() { lane_off "$1" || qa_sandboxed; }
@@ -1059,7 +1059,7 @@ lane_start() {
     auto) base="$(lane_trunk HEAD)" || die "--base auto: no trunk to compare with, pass a commit" ;;
     *) x="$base"; base="$(git rev-parse -q --verify "$x^{commit}")" || die "--base: not a commit: $x" ;;
   esac
-  [ -n "$base" ] || ! cat "$tmp"/cmd-* | grep -q '{base}' || die "a command holds {base}: pass --base <commit>"
+  [ -n "$base" ] || ! grep -q '{base}' "$tmp"/cmd-* || die "a command holds {base}: pass --base <commit>"
   anchor="$(git rev-parse HEAD)"; br="$(git branch --show-current)"
   if [ "$at" = work ]; then
     c="$(snapshot "$(state)")"; [ -n "$c" ] || die "cannot snapshot the working copy"
@@ -1375,7 +1375,7 @@ lessons_for() {
   grep '^- ' "$LESSONS_FILE" | while IFS= read -r line; do
     re="$(printf '%s\n' "$line" | awk -F' :: ' '{print $2}')"
     [ -n "$re" ] || continue
-    printf '%s\n' "$text" | grep -Eiq -- "$re" 2>/dev/null && printf 'lesson: %s\n' "${line#- }"
+    grep -Eiq -- "$re" <<<"$text" 2>/dev/null && printf 'lesson: %s\n' "${line#- }"
   done
 }
 
