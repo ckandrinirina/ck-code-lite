@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.1] — 2026-12-10
+
+### Added
+- **build**: every run now ends with `ck-lite-qa tidy`. It removes the containers this checkout's tests started, running or not, stops the compose services they left up (their data is kept) and frees the background test checkout, often a gigabyte or more per project, which only parallel runs used to free. It does nothing while a run is still going.
+
+### Fixed
+- **ck-lite-qa**: a container a test command starts with a plain `docker run` was invisible to the clean-up. It is now labelled `ck.test=<checkout>`, removed at the end of the run once stopped, and by `tidy` or with its worktree when still running.
+- **ck-lite-qa**: every `ck-lite-qa start` left an empty `ck-qa-start.*` folder in the temp folder. It is removed, and the ones already there go after a day.
+- **tests**: the smoke suite keeps its scratch folders under one that is removed however the suite ends.
+
+### Changed
+- **build**: a test removes what it creates in its teardown, and a service container started by hand for the tests carries the `ck.test` label.
+
 ## [2.3.0] — 2026-12-09 (LTS)
 
 Long-term-support release: the marketplace-wide clean-up of what every session and every run pays for. No behaviour change beyond what is listed.
