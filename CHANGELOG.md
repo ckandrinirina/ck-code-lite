@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.2] — 2026-12-10
+
+### Fixed
+- **build, design, release, ship, start**: these skills could stop before they started, with "Quoted text in this command can't be checked before it runs". Claude Code refuses the inline shell that read the plan markers at load time. They now call one script, `ck-lite-markers`, which reports the same markers.
+- **tests**: the smoke suite refuses a command substitution in any skill's load-time command.
+
 ## [2.3.1] — 2026-12-10
 
 ### Added
