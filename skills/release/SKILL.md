@@ -3,7 +3,7 @@ name: release
 description: Use when a new version of the project should be released — version bump, tag, and the build that publishes installers or packages — or when a release stopped half way or its build failed (Actions budget, missing secret, build never started).
 argument-hint: "[X.Y.Z | patch | minor | major]"
 effort: medium
-allowed-tools: Bash(ck-lite-release*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git fetch*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(git tag*) Bash(git ls-remote*) Bash(git rev-parse*) Bash(gh pr create*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh workflow*) Bash(gh run*) Bash(gh release*) Bash(gh repo view*) Bash(date*) Skill
+allowed-tools: Bash(ck-lite-markers*) Bash(ck-lite-release*) Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git fetch*) Bash(git checkout*) Bash(git add*) Bash(git commit*) Bash(git push*) Bash(git tag*) Bash(git ls-remote*) Bash(git rev-parse*) Bash(gh pr create*) Bash(gh pr list*) Bash(gh pr view*) Bash(gh workflow*) Bash(gh run*) Bash(gh release*) Bash(gh repo view*) Bash(date*) Skill
 ---
 
 # Release — Version, Tag, Build, Publish
@@ -34,7 +34,7 @@ facts suggest, confirmed in 2.3.
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`ck-lite-markers`
 
 A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
 [redirect](../../references/plugin-redirect.md) (its `release` row) before any read, write or

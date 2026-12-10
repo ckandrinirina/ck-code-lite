@@ -43,7 +43,7 @@ Output filtering (optional): [rtk.md](../../references/rtk.md).
 
 ## PHASE 0: PLUGIN GUARD
 
-Plan markers: !`cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" && ls -d _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md 2>/dev/null | grep . || echo none`
+Plan markers: !`ck-lite-markers`
 
 A `VERSION.md` listed, or `_ck-code/docs/architecture` listed with no `PLAN.md`, is a ck-code project:
 [redirect](../../references/plugin-redirect.md) (its `start` row) before any read, write or

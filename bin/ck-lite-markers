@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# ck-lite-markers — the plan markers a skill injects with !`…` before its first line is read:
+# which ck-code, ck-code-lite and ck-oneshot plans this project holds, one per line, or "none".
+#
+# Usage:
+#   ck-lite-markers          the markers
+#   ck-lite-markers design   the markers, and the linked design folder
+#
+# A script and not inline shell: Claude Code refuses a load-time command holding a quoted
+# "$(…)", which it cannot check before running, and the skill then never loads.
+# Resolves from the git root, or the cwd outside a repo. Read-only. Bash 3.2.
+
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
+
+n=0
+for f in _ck-code/tasks/VERSION.md tasks/VERSION.md _ck-code/docs/architecture \
+  _ck-code-lite/tasks/PLAN.md tasks/PLAN.md .ck-oneshot/PLAN.md \
+  ${1:+_ck-code-lite/docs/design-system}; do
+  [ -e "$f" ] && { echo "$f"; n=1; }
+done
+[ "$n" = 1 ] || echo none

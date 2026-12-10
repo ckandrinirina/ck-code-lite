@@ -988,6 +988,20 @@ git -C "$GB3" add -A; git -C "$GB3" -c user.email=s@s -c user.name=s commit -q -
 eq  "bootstrap commit: a settings diff of the guard's keys alone is committed" ".claude/ck-code-lite-required.sh|.claude/settings.json" "$(git -C "$GB3" show --name-only --format= HEAD | sort | paste -sd'|' -)"
 rm -rf "$GB"
 
+echo "=== ck-lite-markers: what the skills inject at load time ==="
+fresh markers; rm -rf _ck-code-lite; mkdir -p sub/deep
+MK() { (cd "$P/sub/deep" && ck-lite-markers "$@" | paste -sd'|' -); }
+eq  "markers: none" "none" "$(MK)"
+mkdir -p _ck-code-lite/tasks _ck-code-lite/docs/design-system tasks .ck-oneshot _ck-code/docs/architecture _ck-code/tasks
+: > tasks/PLAN.md; : > .ck-oneshot/PLAN.md
+eq  "markers: an old lite plan, a one-shot run and ck-code docs, from a subfolder" "_ck-code/docs/architecture|tasks/PLAN.md|.ck-oneshot/PLAN.md" "$(MK)"
+: > _ck-code-lite/tasks/PLAN.md; : > _ck-code/tasks/VERSION.md; : > tasks/VERSION.md
+eq  "markers: every marker" "_ck-code/tasks/VERSION.md|tasks/VERSION.md|_ck-code/docs/architecture|_ck-code-lite/tasks/PLAN.md|tasks/PLAN.md|.ck-oneshot/PLAN.md" "$(MK)"
+has "markers design: the linked design too" "|_ck-code-lite/docs/design-system" "$(MK design)"
+# Claude Code refuses a load-time command with a quoted "$(…)": the skill never loads
+eq  "skills: no command substitution in a load-time command" "" "$(cd "$ROOT" && grep -nE '(^|[[:space:]])!`[^`]*\$\(' skills/*/SKILL.md)"
+eq  "skills: every skill that injects the markers may run them" "" "$(cd "$ROOT" && for f in $(grep -lE '!`ck-lite-markers' skills/*/SKILL.md); do grep -qE '^allowed-tools:.*Bash\(ck-lite(-markers)?\*\)' "$f" || echo "$f"; done)"
+
 echo
 echo "passed $PASS · failed $FAIL"
 [ "$FAIL" -eq 0 ]
