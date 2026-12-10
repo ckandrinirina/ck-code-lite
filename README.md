@@ -241,7 +241,9 @@ timed out, so a hung run never holds a slot for hours.
 
 Tests leave no disk behind. `ck-lite-qa` prunes its own logs after 7 days (`CK_QA_KEEP_DAYS`),
 and after each run removes the Docker containers its test commands created in this checkout once
-they have stopped, with the volumes only they used (`CK_QA_DOCKER=0` turns that off). Retiring
+they have stopped, with the volumes only they used (`CK_QA_DOCKER=0` turns that off). `ck-lite-qa tidy`, the
+last step of every build, removes the ones still running, stops the compose services the tests
+started (data kept) and frees the background test checkout in `~/.ck-qa/lanes`. Retiring
 or reclaiming a worktree also removes its containers and its own compose volumes. For a
 machine-wide cleanup, use ck-tools' `/ck-tools:disk-clean`.
 
