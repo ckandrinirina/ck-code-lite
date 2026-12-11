@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.4] — 2026-12-11
+
+### Changed
+- **build**: Malagasy text (labels, messages, locale files) goes through the `ck-tools:malagasy` skill before a task is done, in a single build and in parallel ones. Without ck-tools, the report says the text was not checked.
+
 ## [2.3.3] — 2026-12-10
 
 ### Fixed
