@@ -313,6 +313,11 @@ went stale since.
 
 When the gate is green, `ck-lite-qa tidy` (the tests' containers and the background checkout); with a run still pending, the report names it.
 
+**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+`ck-lite-sub guide` and follow it: it lands their branches on `$TARGET`, and archives each one once
+nothing of it can be lost. What it landed gets one more background run before the report. The
+worktrees of those it kept are theirs, never unaccounted work below.
+
 Then **reconcile before reporting**: return to base, `ck-lite worktrees "$TARGET"`, and classify
 every worktree **this run created** (the ledger names each one):
 

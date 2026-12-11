@@ -161,6 +161,9 @@ T-05` finds heavy tests, the same call asks whether to run them
 ([heavy-tests.md § At ship](../../references/heavy-tests.md#at-ship--one-question)). `Nothing further` ignores
 that answer.
 
+**Sub-sessions first.** When this session started any in the desktop app (or a summary says so), run
+`ck-lite-sub guide` and follow it, so the PR carries their work.
+
 ### 4.0 Area check and QA gate — the one place that waits
 
 A build checks only the tests its task can reach, so before the first push the branch runs every

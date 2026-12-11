@@ -330,6 +330,10 @@ It ticks every box in the section and flips the task to `done`, verified. After 
 AS-IS`, use `ck-lite set done T-05` instead: unmet boxes stay unticked, so the plan says what
 was not delivered.
 
+**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+`ck-lite-sub guide` and follow it first: it lands their branches here, and archives each
+one once nothing of it can be lost.
+
 Print a short summary: what was built, files changed, tests added, QA verdict. Then apply the
 ship answer without asking again — `SHIP` invokes `/ck-code-lite:ship T-NN`, `SKIP` prints
 that command as the next step.

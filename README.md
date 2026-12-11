@@ -536,6 +536,12 @@ the table above.
 - **Leave no disk behind.** A merged worktree is removed as it lands; one you keep sheds its
   rebuildable build output (`target/`, `node_modules/`, …) through `ck-lite-reclaim` and keeps
   its source — a Tauri `target/` alone can be 5–20 GB per worktree.
+- **Sub-sessions lose nothing** — when the desktop app starts side sessions from a run, their
+  finished work is merged into the branch you are on, tested, then each session is archived.
+  `ck-lite-sub check` must first prove every commit landed and no file is unsaved, whatever
+  branch the session worked on. A conflict, unsaved files, an open PR or a session still working
+  keeps it open, and the report says why. Merging never targets the trunk; the app may still ask
+  you to approve an archive.
 - **Cheap to filter.** Commands are written in the long `pnpm run test` form so an optional
   [RTK](https://github.com/ckandrinirina/rtk) hook can compress their output. Never required,
   never hardcoded — see `references/rtk.md`.

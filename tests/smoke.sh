@@ -322,6 +322,50 @@ git worktree add -q -b agent-s "$WORK/wt-s" 2>/dev/null
 has "submodules: a fresh worktree's are filled from the main checkout" "submodules: ready (1)" "$(cd "$WORK/wt-s" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always ck-lite submodules "$P")"
 eq  "submodules: the content is there" "l" "$(cat "$WORK/wt-s/lib/l" 2>/dev/null)"
 
+# ---- sub-sessions: land, check, hook -------------------------------------------------
+echo "=== ck-lite-sub ==="
+SD="$(mktemp -d "${TMPDIR:-/tmp}/ck-sub-smoke.XXXXXX")"; SD="$(cd "$SD" && pwd -P)"; SW="$SD/r/.claude/worktrees"
+(
+  mkdir -p "$SD/r/_ck-code-lite" "$SW" && cd "$SD/r" && git init -q . && git config user.email t@t && git config user.name t \
+    && printf '.claude/\n' >.git/info/exclude && echo a >f && git add f && git commit -qm a && git branch -M main && git checkout -q -b epic/01-x
+  for n in good clash dirty moved; do git worktree add -q -b "claude/$n" "$SW/$n" 2>/dev/null; done
+  cd "$SW/good" && echo g >g && git add g && git commit -qm "fix: good work"
+  cd "$SW/clash" && echo c >f && git commit -qam "fix: clash"
+  cd "$SW/dirty" && echo d >untracked
+  cd "$SW/moved" && git checkout -q -b fix/elsewhere && echo m >m && git add m && git commit -qm "fix: moved" && git checkout -q claude/moved
+) >/dev/null 2>&1
+SUB() { ( cd "$SD/r" && ck-lite-sub "$@" 2>&1 ); }
+has "ck-lite-sub check: unlanded commits are kept" "KEEP — claude/good has commits that are not landed" "$(SUB check "$SW/good" claude/good)"
+has "ck-lite-sub check: untracked files are kept" "KEEP — uncommitted files" "$(SUB check "$SW/dirty" claude/dirty)"
+has "ck-lite-sub land: uncommitted work is refused" "KEEP — uncommitted files" "$(SUB land "$SW/dirty")"
+has "ck-lite-sub check: work on a branch the app does not list is found" "KEEP — fix/elsewhere has commits" "$(SUB check "$SW/moved" claude/moved)"
+has "ck-lite-sub land: that branch lands by name" "LANDED — 1 commit(s) merged into epic/01-x" "$(SUB land fix/elsewhere)"
+has "ck-lite-sub check: then it is safe" "SAFE" "$(SUB check "$SW/moved" claude/moved)"
+has "ck-lite-sub land: merges the worktree's branch" "LANDED — 1 commit(s)" "$(SUB land "$SW/good")"
+eq "ck-lite-sub land: the merge title names the work, not the app's branch" "Merge sub-task: fix: good work" "$(git -C "$SD/r" log -1 --format=%s)"
+has "ck-lite-sub check: landed work is safe" "SAFE" "$(SUB check "$SW/good" claude/good)"
+has "ck-lite-sub land: a second time changes nothing" "nothing new" "$(SUB land "$SW/good")"
+( cd "$SD/r" && echo mine >f && git commit -qam mine ) >/dev/null 2>&1
+has "ck-lite-sub land: a conflict names the file" "KEEP — conflict in f" "$(SUB land "$SW/clash")"
+eq "ck-lite-sub land: a conflict leaves this checkout clean" "" "$(git -C "$SD/r" status --porcelain -uno)"
+eq "ck-lite-sub land: no merge is left open" "no" "$([ -e "$SD/r/.git/MERGE_HEAD" ] && echo yes || echo no)"
+( cd "$SW/clash" && git reset -q --hard epic/01-x && echo s1 >s && git add s && git commit -qm s1 && echo s2 >s && git commit -qam s2 \
+  && cd "$SD/r" && git merge -q --squash claude/clash && git commit -qm squashed ) >/dev/null 2>&1
+has "ck-lite-sub check: a squash-merged branch is safe" "SAFE" "$(SUB check "" claude/clash)"
+has "ck-lite-sub check: a worktree and branch both gone prove nothing" "KEEP — neither" "$(SUB check "$SW/none" claude/none)"
+( cd "$SD/r" && echo wip >>f ); ( cd "$SW/good" && echo h >h && git add h && git commit -qm h ) >/dev/null 2>&1
+has "ck-lite-sub land: tracked changes here are refused" "KEEP — tracked changes in this checkout" "$(SUB land "$SW/good")"
+( cd "$SD/r" && git checkout -q -- f && git checkout -q main ) >/dev/null 2>&1
+has "ck-lite-sub land: refused on the trunk" "KEEP — this checkout is on the trunk" "$(SUB land "$SW/good")"
+SEV='{"hook_event_name":"PostToolUse","tool_name":"mcp__ccd_session__start_session","tool_input":{"title":"x"}}'
+has "ck-lite-sub hook: a started session brings the reminder" 'ck-lite-sub guide' "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-lite-sub hook)"
+eq "ck-lite-sub hook: the reminder is valid JSON" "ok" "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-lite-sub hook | python3 -I -c 'import json,sys; json.load(sys.stdin); print("ok")')"
+eq "ck-lite-sub hook: silent for a cloud session" "" "$(printf '%s' "${SEV%\}\}},\"target\":\"cloud\"}}" | CLAUDE_PROJECT_DIR="$SD/r" ck-lite-sub hook)"
+rmdir "$SD/r/_ck-code-lite"
+eq "ck-lite-sub hook: silent in a project the plugin does not run" "" "$(printf '%s' "$SEV" | CLAUDE_PROJECT_DIR="$SD/r" ck-lite-sub hook)"
+has "ck-lite-sub guide: names this plugin's command" "ck-lite-sub check <cwd> <branch>" "$(ck-lite-sub guide)"
+rm -rf "$SD"
+
 # ---- bug reporter hook ----------------------------------------------------------------
 echo "=== ck-lite-report ==="
 RT="$WORK/rt"; mkdir -p "$RT"
