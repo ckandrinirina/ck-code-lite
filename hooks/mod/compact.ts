@@ -2,19 +2,16 @@
 // and ck-oneshot; each plugin says what its own project and progress are.
 //
 // Quality first: a compaction trades detail for tokens, so it runs where the detail is already
-// on disk (a finished step), never under a live agent, and mid-step or over an open question
-// only when the context is so large that the engine's own, unplanned one is close. Tokens
-// second: every request reads the whole context again, so waiting for the engine's threshold
-// (near 400K on a 1M model) pays for spent detail on every call in between.
+// on disk, and never under a live agent. Below the floor it never runs: there is room left, and
+// the detail is worth more than the tokens. From the floor to the ceiling only a good moment (a
+// finished step or run, a cache about to expire) does it; past the ceiling, the next turn's end
+// does, mid-step too. A window the floor does not fit in is left to the engine's own compaction.
 
 import type { EngineInterface } from "claude-code";
 
-// Under this a compaction costs more than it saves.
-export const COMPACT_FLOOR = 60_000;
-// Idle with the cache about to expire: compacting now reads the context from the cache; the
-// next prompt after the expiry would write all of it again.
-export const COMPACT_CACHE_FLOOR = 90_000;
-export const COMPACT_AT = 150_000;
+// The ceiling; the compact_at option moves it.
+export const COMPACT_AT = 500_000;
+const FLOOR_SHARE = 0.8;
 const CACHE_MARGIN_MS = 60_000;
 // After a skip (the next prompt is typed, a PreCompact hook said no), wait for this much more.
 const RETRY_TOKENS = 10_000;
@@ -23,6 +20,11 @@ const RETRY_TOKENS = 10_000;
 export function parseCompactAt(value: unknown): number {
   const k = Number(String(value ?? "").trim().replace(/k$/i, ""));
   return Number.isFinite(k) && k >= 80 ? Math.round(k) * 1000 : COMPACT_AT;
+}
+
+// Under this the session is never compacted: 400K for the default ceiling.
+export function compactFloor(at: number): number {
+  return Math.round(at * FLOOR_SHARE);
 }
 
 // Does the turn's answer end on a question? Only its last lines count: one asked and settled
@@ -38,7 +40,6 @@ export type CompactFacts = {
   live: boolean;
   // The context's tokens, undefined before a response or on an engine that does not say.
   tokens: number | undefined;
-  window: number | undefined;
   at: number;
   // A wave run of two or more builders has ended with nothing in progress.
   runOver: boolean;
@@ -53,18 +54,15 @@ export type CompactMoment = "run" | "step" | "size" | "cache";
 
 export function compactMoment(f: CompactFacts): CompactMoment | undefined {
   if (f.reason !== "answer" || f.live) return undefined;
-  // No figure: only the end of a wave run is surely worth it.
-  if (f.tokens === undefined) return f.runOver ? "run" : undefined;
-  if (f.tokens < COMPACT_FLOOR) return undefined;
+  // No figure: nothing says the floor is passed.
+  if (f.tokens === undefined || f.tokens < compactFloor(f.at)) return undefined;
   if (f.runOver) return "run";
-  // A small window fills long before the ceiling does.
-  const at = Math.min(f.at, (f.window ?? Infinity) * 0.6);
-  if (f.tokens >= at * 1.5) return "size";
+  if (f.tokens >= f.at) return "size";
   if (f.inProgress) return undefined;
-  if (f.cacheClosing && f.tokens >= COMPACT_CACHE_FLOOR) return "cache";
-  if (f.asks) return undefined;
-  if (f.stepDone) return "step";
-  return f.tokens >= at ? "size" : undefined;
+  // Compacting now reads the context from the cache; the next prompt after the expiry would
+  // write all of it again.
+  if (f.cacheClosing) return "cache";
+  return f.stepDone && !f.asks ? "step" : undefined;
 }
 
 export const MOMENT_TEXT: Readonly<Record<CompactMoment, string>> = {
@@ -128,14 +126,11 @@ export function forgetCompaction(): void {
   heldUntil = 0;
 }
 
-export async function contextUse(
-  $: EngineInterface,
-): Promise<{ tokens?: number; window?: number }> {
+export async function contextTokens($: EngineInterface): Promise<number | undefined> {
   try {
-    const { context } = await $.session.usage();
-    return { tokens: context.tokens, window: context.window };
+    return (await $.session.usage()).context.tokens;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
@@ -169,8 +164,6 @@ export async function compactIfDue(
       if (said) $.ui.toast(said);
       return true;
     }
-    // With no figure to wait on, this run is spent.
-    if (facts.tokens === undefined) c.onSpent();
     return false;
   } catch (err) {
     if (!needsPrompt(err)) throw err;

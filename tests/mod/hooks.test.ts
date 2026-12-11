@@ -173,6 +173,7 @@ test("compaction waits for background builders, then runs once", async ($, on) =
     sent.push(e.text);
     return { value: { isSent: true, channel: "client" } };
   });
+  on("session.usage", () => ({ value: { startedAt: 0, context: { window: 1_000_000, tokens: 420_000 }, rateLimits: [] } }));
   on("session.compact", () => {
     compacted += 1;
     return { skip: "the test keeps its messages" };
@@ -214,7 +215,7 @@ const MESSAGES = [{ role: "user", text: "the summary", toolUses: [], toolResults
 function sized(on: On) {
   const clock = mock.clock(on, { now: 1_000_000 });
   mock.store(on);
-  const s = { tokens: 100_000, done: 1, doing: false, expiresAt: undefined as number | undefined };
+  const s = { tokens: 420_000, done: 1, doing: false, expiresAt: undefined as number | undefined };
   const asked: string[] = [];
   const toasts: string[] = [];
   project(on, LITE);
@@ -276,20 +277,20 @@ test("a task finished by a solo build compacts the session, once", async ($, on)
   await t.turn("Shipped.");
   expect(t.asked).toHaveLength(1);
   expect(t.asked[0]).toContain("word for word");
-  expect(t.toasts.some((x) => x.includes("step finished, session compacted (100K → 12K)"))).toBe(true);
-  t.s.tokens = 100_000;
+  expect(t.toasts.some((x) => x.includes("step finished, session compacted (420K → 12K)"))).toBe(true);
+  t.s.tokens = 420_000;
   await t.turn();
   expect(t.asked).toHaveLength(1);
 });
 
-test("a task in progress holds it until the context is far past the ceiling", async ($, on) => {
+test("a task in progress holds it until the context passes the ceiling", async ($, on) => {
   const t = sized(on);
   drive($, t.$turn);
   t.s.doing = true;
-  t.s.tokens = 180_000;
+  t.s.tokens = 480_000;
   await t.turn();
   expect(t.asked).toHaveLength(0);
-  t.s.tokens = 230_000;
+  t.s.tokens = 500_000;
   await t.turn();
   expect(t.asked).toHaveLength(1);
 });

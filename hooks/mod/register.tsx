@@ -28,8 +28,8 @@ import { askNote } from "./ask";
 import {
   armIdle,
   compactIfDue,
-  contextUse,
-  COMPACT_FLOOR,
+  compactFloor,
+  contextTokens,
   endsWithQuestion,
   forgetCompaction,
   noteSteps,
@@ -314,8 +314,8 @@ async function afterTurn(
   cacheClosing = false,
 ): Promise<void> {
   try {
-    const use = compactOn ? await contextUse($) : {};
-    const isBig = (use.tokens ?? 0) >= COMPACT_FLOOR;
+    const tokens = compactOn ? await contextTokens($) : undefined;
+    const isBig = (tokens ?? 0) >= compactFloor(compactAt);
     // The usual turn stops here: no run to speak for and little to compact.
     if (builders < 2 && !isBig) return;
     if (!(await isLiteProject($))) return;
@@ -353,8 +353,7 @@ async function afterTurn(
       {
         reason,
         live: live || all.some((a) => a.status === "pending" || a.status === "running"),
-        tokens: use.tokens,
-        window: use.window,
+        tokens,
         runOver,
         inProgress: inProgress > 0,
         asks: endsWithQuestion(answer),
@@ -364,7 +363,7 @@ async function afterTurn(
     );
     if (isCompacted) return;
     // A run too small to be worth compacting is over all the same.
-    if (runOver && use.tokens !== undefined && !isBig) builders = noticed = 0;
+    if (runOver && !isBig) builders = noticed = 0;
     if (isBig && reason === "answer" && !cacheClosing)
       await armIdle($, () => void afterTurn($, reason, answer, true));
   } catch {

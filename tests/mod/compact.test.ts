@@ -3,6 +3,7 @@ import { describe, expect, test } from "claude-code/testing";
 
 import {
   COMPACT_AT,
+  compactFloor,
   compactMoment,
   compactedText,
   endsWithQuestion,
@@ -15,8 +16,7 @@ import type { CompactFacts } from "../../hooks/mod/compact";
 const facts = (f: Partial<CompactFacts> = {}): CompactFacts => ({
   reason: "answer",
   live: false,
-  tokens: 100_000,
-  window: 1_000_000,
+  tokens: 420_000,
   at: COMPACT_AT,
   runOver: false,
   stepDone: false,
@@ -30,34 +30,38 @@ describe("when to compact", () => {
   test("a finished step or run is a good moment, once the context is worth it", async () => {
     expect(compactMoment(facts({ stepDone: true }))).toBe("step");
     expect(compactMoment(facts({ runOver: true }))).toBe("run");
-    expect(compactMoment(facts({ stepDone: true, tokens: 40_000 }))).toBeUndefined();
-    expect(compactMoment(facts({ runOver: true, tokens: 40_000 }))).toBeUndefined();
     expect(compactMoment(facts())).toBeUndefined();
+  });
+  test("under 400K, never, whatever the moment", async () => {
+    expect(compactFloor(COMPACT_AT)).toBe(400_000);
+    for (const f of [{ stepDone: true }, { runOver: true }, { cacheClosing: true }]) {
+      expect(compactMoment(facts({ tokens: 399_999, ...f }))).toBeUndefined();
+      expect(compactMoment(facts({ tokens: 400_000, ...f }))).toBeDefined();
+    }
   });
   test("never under a live agent, after an interrupt or after an error", async () => {
     for (const f of [{ live: true }, { reason: "aborted" }, { reason: "error" }, { reason: "refusal" }])
       expect(compactMoment(facts({ runOver: true, stepDone: true, tokens: 900_000, ...f }))).toBeUndefined();
   });
-  test("work in progress and an open question hold it, until the context is far past the ceiling", async () => {
-    expect(compactMoment(facts({ tokens: 160_000 }))).toBe("size");
-    expect(compactMoment(facts({ tokens: 160_000, inProgress: true }))).toBeUndefined();
-    expect(compactMoment(facts({ tokens: 160_000, asks: true }))).toBeUndefined();
+  test("work in progress and an open question hold it, until the ceiling", async () => {
+    expect(compactMoment(facts({ stepDone: true, inProgress: true }))).toBeUndefined();
     expect(compactMoment(facts({ stepDone: true, asks: true }))).toBeUndefined();
-    expect(compactMoment(facts({ tokens: 225_000, inProgress: true, asks: true }))).toBe("size");
+    expect(compactMoment(facts({ tokens: 499_999, inProgress: true }))).toBeUndefined();
+    expect(compactMoment(facts({ tokens: 500_000 }))).toBe("size");
+    expect(compactMoment(facts({ tokens: 500_000, inProgress: true, asks: true }))).toBe("size");
   });
   test("a cache about to expire is the last cheap moment, but not mid-step", async () => {
     expect(compactMoment(facts({ cacheClosing: true }))).toBe("cache");
     expect(compactMoment(facts({ cacheClosing: true, asks: true }))).toBe("cache");
     expect(compactMoment(facts({ cacheClosing: true, inProgress: true }))).toBeUndefined();
-    expect(compactMoment(facts({ cacheClosing: true, tokens: 70_000 }))).toBeUndefined();
   });
-  test("a small window lowers the ceiling", async () => {
-    expect(compactMoment(facts({ tokens: 125_000, window: 200_000 }))).toBe("size");
-    expect(compactMoment(facts({ tokens: 125_000 }))).toBeUndefined();
+  test("a lower compact_at lowers the floor with it", async () => {
+    expect(compactMoment(facts({ at: 150_000, tokens: 119_000, stepDone: true }))).toBeUndefined();
+    expect(compactMoment(facts({ at: 150_000, tokens: 120_000, stepDone: true }))).toBe("step");
+    expect(compactMoment(facts({ at: 150_000, tokens: 150_000 }))).toBe("size");
   });
-  test("with no figure, only the end of a wave run", async () => {
-    expect(compactMoment(facts({ tokens: undefined, runOver: true }))).toBe("run");
-    expect(compactMoment(facts({ tokens: undefined, stepDone: true }))).toBeUndefined();
+  test("with no figure, never", async () => {
+    expect(compactMoment(facts({ tokens: undefined, runOver: true, stepDone: true }))).toBeUndefined();
   });
 });
 

@@ -313,18 +313,19 @@ folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` 
   band while it runs: `◈ Build T-03 ▰▰▱▱ 2/4 ▸ Writing the failing test`. The build skill opens
   a task list in the session too, one task per phase, or one per dispatched task in waves.
 - **Compaction at the right moment** — the session is compacted between turns, when its detail is
-  already in the plan and git:
+  already in the plan and git, and never under 400K tokens (80 % of `compact_at`):
 
   | Moment | When |
   |---|---|
-  | **A task is finished** | a task was done (or planned) since the last compaction, nothing is in progress, and the context holds 60K tokens or more |
-  | **A wave run is over** | two or more builders have ended with nothing left in progress, at 60K or more |
-  | **The context is large** | past `compact_at` (150K by default, 60 % of a smaller window) |
-  | **The prompt cache is about to expire** | idle, at 90K or more: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
+  | **A task is finished** | a task was done (or planned) since the last compaction, and nothing is in progress |
+  | **A wave run is over** | two or more builders have ended with nothing left in progress |
+  | **The context is large** | past `compact_at` (500K by default), even with a task in progress or a question open |
+  | **The prompt cache is about to expire** | idle, with nothing in progress: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
 
   Never under a running agent, after an interrupt or an error, or once you have typed the next
-  prompt. A task in progress or a question waiting for you holds it, until the context reaches one
-  and a half times `compact_at`. Every compaction, the engine's own included, is told to keep the skill and phase,
+  prompt. A question waiting for you holds a finished task's compaction until `compact_at`. On a
+  model whose window is smaller than that, only Claude Code's own auto-compact runs; it has its own
+  threshold (the `autoCompactWindow` setting) and can also run before the mod does. Every compaction, the engine's own included, is told to keep the skill and phase,
   the task, branch and worktree, your decisions, any open question, the last failing test and the
   next step. The `compact_after_waves` setting turns the mod's own compactions off.
 - **Next command in the empty prompt, and what a push does** — in the terminal, a new session's dim
