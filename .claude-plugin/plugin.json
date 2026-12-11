@@ -3,7 +3,7 @@
   "name": "ck-code-lite",
   "displayName": "CK Code Lite",
   "description": "Minimal workflow: start -> design -> build -> ship -> release. One architecture doc (split into areas as it grows), one flat plan file, every bookkeeping step scripted. Keeps the guarantees that matter — a failing test before the code, an isolated QA pass, and manual sign-off before anything is marked done.",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "author": {
     "name": "ckandrinirina",
     "email": "ckandrinirina@gmail.com"
@@ -41,14 +41,14 @@
     "compact_after_waves": {
       "type": "boolean",
       "title": "Compact at the right moment",
-      "description": "Compact the session between turns when a task or a wave run has finished, when the context is large, or just before the prompt cache expires. Never under a running agent.",
+      "description": "Compact the session between turns when a task or a wave run has finished, or just before the prompt cache expires, once the context is large enough (see the ceiling). Never under a running agent.",
       "default": true
     },
     "compact_at": {
       "type": "string",
       "title": "Compaction ceiling (thousand tokens)",
-      "description": "Compact at the next clean turn end once the context passes this many thousand tokens (80 at least). Work in progress or an open question holds it until half as much again.",
-      "default": "150"
+      "description": "Compact at the next turn end once the context passes this many thousand tokens (80 at least). From 80 % of it, compact only at a good moment; below that, never.",
+      "default": "500"
     },
     "notify": {
       "type": "boolean",
