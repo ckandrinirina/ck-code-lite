@@ -39,3 +39,28 @@ test('the guard rewrites an Explore dispatch and refuses an unapproved Fable one
   expect(JSON.stringify(r)).toContain('AskUserQuestion')
   expect(seen).toHaveLength(1)
 })
+
+test('a workflow agent meets the same rules at its spawn', async ($, on) => {
+  const seen: { model?: string }[] = []
+  on('session.cwd', () => ({ value: '/p' }))
+  on('fs.exists', () => ({ value: false }))
+  on('agent.spawn', (_$, e) => {
+    seen.push(e)
+    return { model: e.model ?? 'inherit', agentId: 'a1' }
+  })
+  const spawn = (over: object) =>
+    $.agent.spawn({
+      tool_use_id: 'w', prompt: 'x', description: 'x', subagentType: 'ck-code:story-implementer',
+      provider: { plugin: 'engine', tier: 'core' }, parentModel: 'opus', background: true, fork: false,
+      workflow: { runId: 'wf_1', agentIndex: 1 }, ...over,
+    } as never)
+  for (const model of ['fable', 'claude-fable-5-2', 'claude-fable-5-2[1m]'])
+    expect(JSON.stringify(await spawn({ model }))).toContain('AskUserQuestion')
+  expect(seen).toHaveLength(0)
+  await spawn({ model: 'fable', prompt: `${FABLE_APPROVED}\nx` })
+  await spawn({ subagentType: 'Explore' })
+  await spawn({ model: 'sonnet' })
+  // The Agent tool's own dispatch was judged at tool.call.
+  await spawn({ model: 'fable', workflow: undefined })
+  expect(seen.map((e) => e.model)).toEqual(['fable', 'haiku', 'sonnet', 'fable'])
+})

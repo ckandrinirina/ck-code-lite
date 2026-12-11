@@ -188,6 +188,16 @@ export const COMPACT_INSTRUCTIONS =
   "word, and the next command the run recommended. Drop per-wave agent reports, QA output " +
   "and diffs: _ck-code-lite/tasks/PLAN.md and git hold them.";
 
+// What any compaction of a lite session keeps, the engine's own included.
+export const COMPACT_KEEP =
+  "This is a ck-code-lite session. Keep word for word: the /ck-code-lite: skill running, its " +
+  "arguments and the phase it is in; the task id, its files, branch and worktree; every " +
+  "decision and instruction the user gave; any question still waiting for the user; the last " +
+  "failing test or error, with its command; and the next step. Drop file contents, agent " +
+  "reports, QA output and diffs: _ck-code-lite/tasks/PLAN.md, the architecture doc and git " +
+  "hold them. If work is in progress, end with what to read again before going on: the task's " +
+  "line in the plan (ck-lite open), and the skill reference of the current phase.";
+
 // ---- progress bar and celebrations ----------------------------------------------------
 
 // Kept word for word in both plugins' mods, so the two bands look like one family.
@@ -244,7 +254,11 @@ export const DEFAULT_SUBAGENT_MODEL: Readonly<Record<string, "haiku" | "sonnet">
   "general-purpose": "sonnet",
 };
 
-// Fable is never chosen by the model alone: the person approves it first.
+// Fable is never chosen by the model alone: the person approves it first. A workflow script
+// may name it by its full id, which the Agent tool does not take.
+export function isFable(model: string | undefined): boolean {
+  return /(^|[-.])fable($|[-[])/i.test(model ?? "");
+}
 export const FABLE_APPROVED = "[fable-approved-by-user]";
 export const FABLE_DENY =
   `Fable is reserved for tasks the user approves. Ask the user with AskUserQuestion whether this task needs Fable; only on a yes, re-dispatch with ${FABLE_APPROVED} as the prompt's first line. Otherwise dispatch with haiku or sonnet.`;
@@ -257,12 +271,12 @@ export type Dispatch = {
 };
 export type DispatchPatch = { model?: string; effort?: string };
 
-// What the guard does to one Agent dispatch: deny it, rewrite its model or effort, or
+// What the guard does to one dispatch, an Agent call or a workflow's agent: deny it, rewrite its model or effort, or
 // nothing (undefined).
 export function guardDispatch(
   d: Dispatch,
 ): { deny: string } | DispatchPatch | undefined {
-  if (d.model === "fable" && !d.prompt.trimStart().startsWith(FABLE_APPROVED))
+  if (isFable(d.model) && !d.prompt.trimStart().startsWith(FABLE_APPROVED))
     return { deny: FABLE_DENY };
   const patch: DispatchPatch = {};
   const model = DEFAULT_SUBAGENT_MODEL[d.subagent_type ?? "general-purpose"];

@@ -1,4 +1,5 @@
 import { expect, mock, test } from "claude-code/testing";
+import type { Engine } from "claude-code/testing";
 import type { On } from "claude-code";
 
 function project(on: On, files: string[], cwd = "/p") {
@@ -205,4 +206,115 @@ test("compaction waits for background builders, then runs once", async ($, on) =
   await clock.advance(600);
   expect(compacted).toBe(1);
   expect(sent.length).toBe(1);
+});
+
+const MESSAGES = [{ role: "user", text: "the summary", toolUses: [], toolResults: [] }] as never;
+
+// A lite session whose context and plan the test moves, with every compaction collected.
+function sized(on: On) {
+  const clock = mock.clock(on, { now: 1_000_000 });
+  mock.store(on);
+  const s = { tokens: 100_000, done: 1, doing: false, expiresAt: undefined as number | undefined };
+  const asked: string[] = [];
+  const toasts: string[] = [];
+  project(on, LITE);
+  on("agent.list", () => ({ value: [] }));
+  on("process.run", () => ({
+    value: {
+      exitCode: 0,
+      stdout: `${s.doing ? "T-03 doing S · needs: — · files: src/a.js · Count words\n" : ""}open ${3 - s.done} · ready 0 · done ${s.done} · total 3`,
+      stderr: "",
+      isStdoutTruncated: false,
+      isStderrTruncated: false,
+    },
+  }));
+  on("session.usage", () => ({
+    value: {
+      startedAt: 0,
+      context: { window: 1_000_000, tokens: s.tokens },
+      rateLimits: [],
+      promptCache: { isWarm: true, ttl: "1h", expiresAt: s.expiresAt },
+    },
+  }) as never);
+  on("ui.toast", (_$, e) => {
+    toasts.push(e.text);
+    return { value: undefined };
+  });
+  on("session.compact", (_$, e) => {
+    asked.push(e.instructions ?? "");
+    const before = s.tokens;
+    s.tokens = 12_000;
+    return { messages: MESSAGES, tokensBefore: before, tokensAfter: 12_000 };
+  });
+  on("turn.start", (_$, e) => ({ turnId: e.turnId }));
+  on("turn.complete", () => ({ text: "" }));
+  let n = 0;
+  const turn = async (answer = "Done.") => {
+    const turnId = `t${++n}`;
+    await $turn.start(turnId);
+    await $turn.end(turnId, answer);
+    await clock.advance(600);
+  };
+  const $turn = { start: async (_: string) => {}, end: async (_: string, __: string) => {} };
+  return { s, asked, toasts, clock, turn, $turn };
+}
+type Sized = ReturnType<typeof sized>;
+function drive($: Engine, t: Sized["$turn"]) {
+  t.start = async (turnId) => void (await $.turn.start({ text: "go", turnId }));
+  t.end = async (turnId, answer) =>
+    void (await $.turn.complete({ turnId, reason: "answer", answer, durationMs: 1, isAborted: false }));
+}
+
+test("a task finished by a solo build compacts the session, once", async ($, on) => {
+  const t = sized(on);
+  drive($, t.$turn);
+  await t.turn();
+  expect(t.asked).toHaveLength(0);
+  t.s.done = 2;
+  await t.turn("T-02 is done. Ship it?");
+  expect(t.asked).toHaveLength(0);
+  await t.turn("Shipped.");
+  expect(t.asked).toHaveLength(1);
+  expect(t.asked[0]).toContain("word for word");
+  expect(t.toasts.some((x) => x.includes("step finished, session compacted (100K → 12K)"))).toBe(true);
+  t.s.tokens = 100_000;
+  await t.turn();
+  expect(t.asked).toHaveLength(1);
+});
+
+test("a task in progress holds it until the context is far past the ceiling", async ($, on) => {
+  const t = sized(on);
+  drive($, t.$turn);
+  t.s.doing = true;
+  t.s.tokens = 180_000;
+  await t.turn();
+  expect(t.asked).toHaveLength(0);
+  t.s.tokens = 230_000;
+  await t.turn();
+  expect(t.asked).toHaveLength(1);
+});
+
+test("an idle session compacts just before its cache expires; a new turn cancels that", async ($, on) => {
+  const t = sized(on);
+  drive($, t.$turn);
+  t.s.expiresAt = 1_000_000 + 3_600_000;
+  await t.turn();
+  await t.clock.advance(3_000_000);
+  expect(t.asked).toHaveLength(0);
+  await $.turn.start({ text: "wait", turnId: "x" });
+  await t.clock.advance(600_000);
+  expect(t.asked).toHaveLength(0);
+  t.s.expiresAt = 8_000_000;
+  await t.turn();
+  await t.clock.advance(3_400_000);
+  expect(t.asked).toHaveLength(1);
+});
+
+test("the engine's own compaction is told what to keep; a subagent's is left alone", async ($, on) => {
+  const t = sized(on);
+  await $.session.compact({ trigger: "auto", messages: MESSAGES } as never);
+  await $.session.compact({ trigger: "auto", messages: MESSAGES, agentId: "a1" } as never);
+  expect(t.asked).toHaveLength(2);
+  expect(t.asked[0]).toContain("This is a ck-code-lite session");
+  expect(t.asked[1]).toBe("");
 });

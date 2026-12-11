@@ -289,7 +289,7 @@ notification, another session's message). Pure local read; a failure lets the pr
 ### The mod
 
 ck-code-lite ships a small **mod**, an in-process hooks module (`hooks/mod/register.tsx`,
-Claude Code ≥ 2.1.287). Apart from the cost guard below, it acts only in a lite project and
+Claude Code ≥ 2.1.334). Apart from the cost guard below, it acts only in a lite project and
 calls `ck-lite`, the script the skills call, so nothing in it is load-bearing: under `--bare`, `--safe-mode` or an older
 Claude Code every skill still works. A lite project follows the skills' own rule: no
 `_ck-code/tasks/VERSION.md` stamp, and `_ck-code-lite/tasks/PLAN.md` (even beside an unstamped `_ck-code/docs/architecture/`)
@@ -297,11 +297,11 @@ or a `_ck-code-lite/docs/ARCHITECTURE.md` with no `_ck-code/docs/architecture/` 
 folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` into a subfolder keeps it.
 
 - **Band above the prompt** — `◆ ck-lite ▰▰▰▰▱▱▱▱▱▱ 4/7 57% 2 open · 1 ready`, then
-  `▸ T-05 Count words → /ck-code-lite:build T-05`, with **Use** (fills the prompt, never sends
-  it) and **Hide**; that row folds away 8 s after a turn ends, leaving the progress line. It refreshes after every turn, and not at all while hidden; **Hide** and
+  `▸ T-05 Count words → /ck-code-lite:build T-05`, with **Run** (runs it), **Use** (fills the
+  prompt, never sends it) and **Hide**; that row folds away 8 s after a turn ends, leaving the progress line. It refreshes after every turn, and not at all while hidden; **Hide** and
   `/lite-band` (which toggles it) are both kept across sessions. The `band` setting turns it off.
   Outside the fullscreen layout (`/tui default`, tmux) a click never reaches the band: press
-  **ctrl+x tab** to focus it, then **u** (Use) or **h** (Hide); the band names these keys there.
+  **ctrl+x tab** to focus it, then **r** (Run), **u** (Use) or **h** (Hide); the band names these keys there.
 - **Cheers** — a toast when a task is done (`✦ T-04 done — 4/7 (57%)`), and a bigger one when
   the whole plan is (`★ Plan complete — 7/7 tasks done!`).
 - **The ck look** — in a lite project, flat one-cell glyphs replace the default tool rows: `⌕`
@@ -312,12 +312,24 @@ folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` 
 - **Task board** — a task builder's own task list (RED, GREEN, cleanup, own check) shows on the
   band while it runs: `◈ Build T-03 ▰▰▱▱ 2/4 ▸ Writing the failing test`. The build skill opens
   a task list in the session too, one task per phase, or one per dispatched task in waves.
-- **Compact after a wave run** — once two or more task builders have been dispatched since the
-  last compaction, the first turn that ends cleanly with no builder still running and no task
-  left `doing` compacts the session between turns (background builders included), keeping the tasks
-  built, the branches, the manual-test checklist and the next command. Skipped after an
-  interrupt or an error, while a task is held, or once you have typed the next prompt. The
-  `compact_after_waves` setting turns it off.
+- **Compaction at the right moment** — the session is compacted between turns, when its detail is
+  already in the plan and git:
+
+  | Moment | When |
+  |---|---|
+  | **A task is finished** | a task was done (or planned) since the last compaction, nothing is in progress, and the context holds 60K tokens or more |
+  | **A wave run is over** | two or more builders have ended with nothing left in progress, at 60K or more |
+  | **The context is large** | past `compact_at` (150K by default, 60 % of a smaller window) |
+  | **The prompt cache is about to expire** | idle, at 90K or more: compacting now reads the cache; the next prompt after the expiry would write the whole context again |
+
+  Never under a running agent, after an interrupt or an error, or once you have typed the next
+  prompt. A task in progress or a question waiting for you holds it, until the context reaches one
+  and a half times `compact_at`. Every compaction, the engine's own included, is told to keep the skill and phase,
+  the task, branch and worktree, your decisions, any open question, the last failing test and the
+  next step. The `compact_after_waves` setting turns the mod's own compactions off.
+- **Next command in the empty prompt, and what a push does** — in the terminal, a new session's dim
+  example line is the next build command, and a plain `git push` or `gh` write says above its
+  permission prompt what it does (`Opens a pull request on GitHub; it merges nothing.`).
 - **Build-run notification** — a desktop notification when a run of two or more task builders
   finishes (`Build run finished — 5/8 tasks done`), needs you (a failed QA, a held task) or stops
   on an API error. Once per run; Desktop drops it if you are back within 5 s. The `notify` setting
@@ -336,7 +348,7 @@ folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` 
   Checked at most every 6 hours, never for a `--plugin-dir` checkout. The `update_check` setting
   (or `CK_UPDATE_CHECK=off`, or `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`) turns it off.
 - **Cost guard** — the one part active in every project: caps every model request and
-  sub-agent at `high` effort, refuses a `fable` dispatch until you approve it, and gives an
+  sub-agent at `high` effort, refuses a `fable` dispatch until you approve it (a workflow's agents included), and gives an
   `Explore` or `general-purpose` dispatch with no `model:` a cheap one (`haiku` / `sonnet`)
   instead of your session model. The `cost_guard` setting turns it off. Code search and
   technology research run in the `context-scout` and `researcher` agents (haiku, low effort),
@@ -465,8 +477,8 @@ mobile), which never installs a repo's plugins itself, it installs `ck-code-lite
 and asks you to type `/reload-plugins` once. Remote Control uses your own machine's plugins; an
 SSH session uses the remote host's, where the committed marketplace entry offers the install.
 
-Tested against Claude Code 2.1.330 (its mod tests also pass on 2.1.323). [The mod](#the-mod) needs
-2.1.287 or later, which `plugin.json` states in `engines`. **Code Mode** (experimental, opt-in)
+Tested against Claude Code 2.1.337. [The mod](#the-mod) needs
+2.1.334 or later, which `plugin.json` states in `engines`. **Code Mode** (experimental, opt-in)
 needs 2.1.327: earlier releases refuse to start it beside a mod that hooks tool calls. The read-only
 agents list `REPL` so they can use it; it has not been exercised in a live Code Mode build yet.
 

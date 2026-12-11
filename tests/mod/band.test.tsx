@@ -113,3 +113,48 @@ test('off the fullscreen layout the band names its hotkeys and the focus chord',
   expect(await full.find({ text: /ctrl\+x tab/ })).toBe(undefined)
   await full.unmount()
 })
+
+test("Run runs the next command; the empty prompt and a push prompt speak too", async ($, on) => {
+  mock.clock(on);
+  mock.store(on);
+  on("session.cwd", () => ({ value: "/p" }));
+  on("fs.exists", (_$, e) => ({ value: e.path === "/p/_ck-code-lite/tasks/PLAN.md" }));
+  on("agent.list", () => ({ value: [] }));
+  on("process.run", () => ({
+    value: {
+      exitCode: 0,
+      stdout: "T-02 todo READY S · needs: — · files: src/a.js · Count words\nopen 1 · ready 1 · done 1 · total 2",
+      stderr: "",
+      isStdoutTruncated: false,
+      isStderrTruncated: false,
+    },
+  }));
+  on("turn.complete", () => ({ text: "" }));
+  on("ui.render", () => ({ type: "Text", props: {}, children: ["below"] }));
+  let example: unknown;
+  on("ui.render", { component: "Placeholder" }, (_$, e, next) => {
+    example = e.props.text;
+    return next(e);
+  });
+  const ran: string[] = [];
+  on("command.run", (_$, e) => {
+    ran.push(`${e.command}|${e.args}`);
+    return { text: "" };
+  });
+  const typed = { command: "lite-band", args: "", origin: { kind: "composer" }, presentation: { isFullscreen: true, columns: 160 } } as const;
+  await $.command.run(typed);
+  await $.command.run(typed);
+  // The project is probed at a turn's end.
+  await $.turn.complete({ turnId: "t", reason: "answer", answer: "", durationMs: 1, isAborted: false });
+  const props = { hasSurvey: false, isWorking: false, maxRows: 6, bodyColumns: 120, scroll: { offset: 0, bodyRows: 6 } };
+  const band = await $.ui.mount({ plugin: "ck-code-lite", surface: "terminal", component: "AbovePrompt", props } as never);
+  await band.press({ key: "run" });
+  expect(ran).toContain("ck-code-lite:build|T-02");
+  await band.unmount();
+  const hint = await $.ui.mount({ plugin: "ck-code-lite", surface: "terminal", component: "Placeholder", props: { text: null, sessionId: "s", file: null } } as never);
+  expect(example).toBe("/ck-code-lite:build T-02");
+  await hint.unmount();
+  const ask = await $.ui.mount({ plugin: "ck-code-lite", surface: "terminal", component: "Ask", props: { tool: "Bash", input: { command: "gh pr create --fill" }, tool_use_id: "x" } } as never);
+  expect(await ask.find({ text: /Opens a pull request/ })).toBeDefined();
+  await ask.unmount();
+});
