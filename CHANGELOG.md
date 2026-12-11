@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.2] — 2026-12-11
+
+### Changed
+- **qa-validator**: the reviewer also checks reuse. A new function, type, hook or component that repeats what the project already has, or the same block twice in the change, fails the review with both places cited.
+
 ## [2.4.1] — 2026-12-11
 
 ### Changed
