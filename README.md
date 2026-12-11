@@ -188,6 +188,12 @@ pass-through CRUD — get no unit test; the own check, the reviewer and your man
 Each test file keeps to the main path plus the edge a criterion names, and end-to-end specs cover
 only the 3–5 journeys a user would notice broken first.
 
+### Reuse before new code
+
+The build looks for an existing helper, type or utility before writing one, and searches the repo
+again for each one it added. The reviewer checks it a last time: new code that repeats what the
+project already has fails the review, with both places cited.
+
 An existing project with a slow suite trims it in place:
 
 ```bash

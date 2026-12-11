@@ -13,7 +13,7 @@ reported only after the suite had ended.
 | Who | Runs | Never |
 | --- | --- | --- |
 | the builder (inline or `task-builder`) | its task's own test files in RED / GREEN / cleanup, then the [own check](tdd-cycle.md#own-check) once | the suite, the build, another task's tests |
-| the reviewer (`ck-code-lite:qa-validator`) | nothing: criteria and fidelity, read from the code | any command |
+| the reviewer (`ck-code-lite:qa-validator`) | nothing: criteria, fidelity and reuse, read from the code | any command |
 | the lane | the affected suite, build and lint, once | — |
 | `ship` | the area check in the lane, and the heavy suites the user chose | — |
 

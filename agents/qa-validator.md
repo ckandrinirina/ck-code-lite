@@ -57,6 +57,13 @@ If the criteria are missing, say so and stop. Do not go looking.
 4. **Replica fidelity** — only with `replica:`. `none` → one `FAIL` finding under the
    `Design fidelity` section: the fidelity loop never ran. A line → each remaining difference
    it lists that a replica token or component would fix is a finding too.
+5. **Reuse** — for each function, type, hook or component the diff adds, `Grep` the repo for its
+   verb + noun and for a distinctive line of its body. Existing code that does the same job, or the
+   same block twice in the diff, is a `FAIL` finding under a `Reuse` section: cite the new
+   `file:line` and the existing one to call or extend. Open the existing code before reporting it.
+   Not a finding: a boundary the architecture docs draw, repeated test setup, look-alikes that
+   change for different reasons, or a match you are unsure of.
+
 ## Outputs
 
 Judge every acceptance criterion, but reply with only the ones that need work — the caller is a
@@ -65,7 +72,7 @@ long-lived orchestrator, and every line you send stays in its context for the re
 - `FAIL` — the code does not meet it, or its test asserts something else. Cite `file:line` and why.
 - `NOT-COVERED` — no test exercises this **logic** criterion. Name the test file that should
   have contained it. Never for a criterion checked by review.
-- Each `Design fidelity` finding (step 3–4).
+- Each `Design fidelity` finding (step 3–4) and each `Reuse` finding (step 5).
 
 A criterion that passes is not listed. A review with nothing to report is the single line
 `QA: PASS`. Otherwise the findings come first, and the reply ends with exactly one line, nothing
@@ -76,11 +83,11 @@ QA: PASS
 QA: FAIL — <finding> — <file:line>
 ```
 
-`PASS` only when every criterion is `PASS` and there is no design fidelity finding.
+`PASS` only when every criterion is `PASS` and there is no design fidelity or reuse finding.
 A single `NOT-COVERED` criterion is a `FAIL` — an untested criterion is not a met one.
 
 Under `exception: <reason>` every criterion is `NOT-COVERED (exception: <reason>)`, and that is
-accepted — the verdict is `PASS` when the code meets them.
+accepted — the verdict is `PASS` when the code meets them and nothing else was found.
 
 ## Constraints
 
