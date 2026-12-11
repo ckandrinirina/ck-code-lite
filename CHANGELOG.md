@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.1] — 2026-12-11
+
+### Changed
+- **compaction**: the mod never compacts under 400K tokens any more (it started at 60K). From 400K it does at a good moment, a finished task or a prompt cache about to expire, and from 500K at the next turn's end in any case, never under a running agent.
+- **compact_at**: 500 by default (was 150), and the floor is 80 % of it: set it to 150 to compact from 120K. A value you set yourself is kept.
+- **compaction**: on a model whose window is smaller than the floor, only Claude Code's own auto-compact runs.
+
 ## [2.4.0] — 2026-12-11
 
 ### Added
