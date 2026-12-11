@@ -129,6 +129,12 @@ A dependency `## Stack` does not list is researched first, per
 without a remembered version; the caller says where its `## Stack` line goes. Re-run after each significant change; stop as soon as
 everything passes — never build ahead of the criteria.
 
+**Malagasy text is never shipped from memory.** Once the task's Malagasy strings (labels,
+messages, locale files) are written, run the `ck-tools:malagasy` skill on their files
+(`check <files>`, through the `Skill` tool) before the own check, and report its doubtful words.
+Text the user fixed word for word stays, with the doubt named. ck-tools not installed → say
+`Malagasy text not checked: install ck-tools` in the report, with the files.
+
 Comments only where the code cannot speak for itself: a *why*, an invariant, a workaround with
 its issue link, or a one-line doc comment on an exported symbol. Fewest words that stay
 precise — fragments are fine (`// UTC; caller converts`); no filler (`This function…`), no
