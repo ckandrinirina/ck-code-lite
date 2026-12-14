@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.1] — 2026-12-14
+
+### Fixed
+- **build, start**: the suggestion to move to ck-code now shows once the project has grown, not only past 40 open tasks: 150 tasks in all or 8 areas trigger it too. A plan that grew to hundreds of tasks while staying a few ahead never saw it. The line says why and what ck-code adds (epics, a doc per feature, GitHub issues, a board).
+
 ## [2.5.0] — 2026-12-11
 
 ### Added
