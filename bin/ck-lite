@@ -21,7 +21,7 @@
 #   ck-lite init <project name>        create an empty _ck-code-lite/tasks/PLAN.md
 #   ck-lite add                        append task sections from stdin; table rows are generated
 #   ck-lite check                      validate the whole plan (exit 1 on any defect)
-#   ck-lite stats                      counts, doc sizes and the graduation notice
+#   ck-lite stats                      counts, doc sizes and the graduation notice (also printed by open)
 #   ck-lite base <root> <target>       AT-BASE, or DRIFTED with where this checkout really is (exit 1)
 #   ck-lite worktrees <target>         linked worktrees: branch, path, merged|unmerged, commits ahead
 #   ck-lite try-merge <branch>         merge dry-run onto HEAD, always aborted: CLEAN or CONFLICT (exit 1)
@@ -199,8 +199,8 @@ cmd_open() {
         printf "%s %s %s · needs: %s · files: %s · %s\n", t, state, f[7], needs, files, f[10]
       }
       printf "open %d · ready %d · done %d · total %d\n", open, ready, done, n
-      if (open > 40) printf "graduation: %d open tasks — past ~40 a flat plan costs more than ck-code epics; /ck-code:migrate converts it (a notice, never a block)\n", open
     }'
+  graduation
 }
 
 cmd_show() {
@@ -611,13 +611,35 @@ cmd_check() {
 
 cmd_stats() {
   need_plan
-  index | awk -F'\t' '{ n++; if ($5 == "done") d++; else o++ } END { printf "tasks %d · done %d · open %d\n", n, d, o; if (o > 40) printf "graduation: %d open tasks — /ck-code:migrate converts this plan to ck-code epics (a notice, never a block)\n", o }'
+  index | awk -F'\t' '{ n++; if ($5 == "done") d++; else o++ } END { printf "tasks %d · done %d · open %d\n", n, d, o }'
   if [ -f "$ARCH" ]; then
     l="$(wc -l <"$ARCH" | tr -d ' ')"
-    a="$(awk '/^## Areas/ {f = 1; next} f && /^## / {exit} f && /^\| / && !/^\|[- |]+\|$/ && !/^\| *Area *\|/ {c++} END {print c + 0}' "$ARCH")"
+    a="$(areas)"
     echo "architecture $l lines · areas $a"
     [ "$l" -le 150 ] || echo "split: $ARCH is $l lines — move the largest area into _ck-code-lite/docs/areas/<area>.md and list it under ## Areas (/ck-code-lite:start does this in EXTEND mode)"
   fi
+  graduation
+}
+
+# The rows of the ## Areas table in ARCHITECTURE.md, 0 without one.
+areas() {
+  [ -f "$ARCH" ] || { echo 0; return; }
+  awk '/^## Areas/ {f = 1; next} f && /^## / {exit} f && /^\| / && !/^\|[- |]+\|$/ && !/^\| *Area *\|/ {c++} END {print c + 0}' "$ARCH"
+}
+
+# The graduation notice: past any one threshold the project has outgrown one flat plan. Open
+# tasks alone miss a plan that grew for months while staying a few tasks ahead, so the total
+# and the area count weigh too. Printed by open and stats; a notice, never a block.
+graduation() {
+  local t o a why=""
+  read -r t o <<EOF
+$(index | awk -F'\t' '{ n++; if ($5 != "done") o++ } END { print n + 0, o + 0 }')
+EOF
+  a="$(areas)"
+  [ "$o" -le 40 ] || why="$o open tasks"
+  [ "$t" -lt 150 ] || why="${why:+$why, }$t tasks in all"
+  [ "$a" -lt 8 ] || why="${why:+$why, }$a areas"
+  [ -z "$why" ] || echo "graduation: $why — this project has outgrown one flat plan. ck-code splits it into epics with a doc per feature, GitHub issues and a progress board; /ck-code:migrate converts it in one revertable commit (a notice, never a block)"
 }
 
 need_git() { git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"; }

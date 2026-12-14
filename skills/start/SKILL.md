@@ -305,7 +305,7 @@ ck-code-lite installed instead of an unknown command.
 ### Size check
 
 `ck-lite stats` (already run in EXTEND; run it once now in NEW/ADOPT). Relay a `graduation:`
-line (past 40 open tasks) as one line naming `/ck-code:migrate`; a `split:` line was acted on
+line (past 40 open or 150 tasks in all, or 8 areas) as one line naming `/ck-code:migrate`; a `split:` line was acted on
 in Phase 4 — report the area moved. Under both thresholds, print nothing: a size notice on a
 small project is noise. Never a block — the user decides when to graduate.
 

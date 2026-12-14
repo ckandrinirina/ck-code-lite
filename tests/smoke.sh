@@ -267,6 +267,22 @@ has "context: --root finds the area doc" "# billing area" "$out"
 has "criteria: --root reads that checkout's plan" "T-01" "$(cd /tmp && ck-lite --root "$P/" criteria T-01)"
 has "--root: a missing directory is refused" "--root needs a directory" "$(ck-lite --root /nope context T-01 2>&1)"
 
+# ---- graduation notice -------------------------------------------------------------
+echo "=== graduation ==="
+fresh grad; ck-lite init Big >/dev/null
+lacks "graduation: silent on a small plan" "graduation:" "$(ck-lite stats; ck-lite open)"
+{ i=1; while [ $i -le 150 ]; do task "T-$(printf %02d $i)" "Step $i" S — "src/s$i.js"; i=$((i + 1)); done; } | ck-lite add >/dev/null
+i=1; ids=""; while [ $i -le 130 ]; do ids="$ids T-$(printf %02d $i)"; i=$((i + 1)); done
+ck-lite set done $ids >/dev/null
+out="$(ck-lite open)"
+has "graduation: a large total fires with few tasks open" "graduation: 150 tasks in all —" "$out"
+lacks "graduation: open tasks under 40 are not named" "open tasks," "$out"
+has "graduation: names /ck-code:migrate" "/ck-code:migrate" "$(ck-lite stats)"
+fresh grad-areas; ck-lite init Wide >/dev/null; task T-01 One S — src/a.js | ck-lite add >/dev/null
+{ printf '# ARCHITECTURE — Wide\n\n## Areas\n\n| Area | Doc | Paths |\n|---|---|---|\n'
+  for a in a b c d e f g h; do printf '| %s | _ck-code-lite/docs/areas/%s.md | src/%s/ |\n' $a $a $a; done; } >_ck-code-lite/docs/ARCHITECTURE.md
+has "graduation: eight areas fire on a one-task plan" "graduation: 8 areas —" "$(ck-lite stats)"
+
 # ---- worktrees ----------------------------------------------------------------------
 echo "=== worktrees ==="
 fresh wt; echo x >x; git add x; git commit -qm x; git branch -M main

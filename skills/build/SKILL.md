@@ -67,8 +67,8 @@ ck-lite open
 ```
 
 One line per open task — `READY`, `wait(T-…)`, `doing`, `blocked` or `CORRUPT(…)` — then a
-count line, and a `graduation:` line past 40 open tasks: relay it once, as a notice, and carry
-on. No `_ck-code-lite/tasks/PLAN.md` → point at `/ck-code-lite:start` and stop. `open 0` → every task is
+count line, and a `graduation:` line once the project outgrows lite (past 40 open or 150 tasks
+in all, or 8 areas): relay it once, as a notice naming `/ck-code:migrate`, and carry on. No `_ck-code-lite/tasks/PLAN.md` → point at `/ck-code-lite:start` and stop. `open 0` → every task is
 done; suggest `/ck-code-lite:start` to add more. A `CORRUPT` task is reported with
 `ck-lite check`'s detail and never built: no `ck-lite` write touches it, so hand the user the
 named lines to fix by hand in `_ck-code-lite/tasks/PLAN.md` (it is plain Markdown), then re-run.
