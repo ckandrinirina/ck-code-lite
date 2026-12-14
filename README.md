@@ -465,8 +465,8 @@ suite. The whole suite runs only for repo-root config, a lockfile alone, migrati
 env files. Every command goes through `ck-lite-qa`, which prints one line per command and keeps the
 output in a log.
 
-Past ~40 open tasks, `start` and `build` say once that the project has outgrown a flat plan
-and point at `/ck-code:migrate`. It is a notice, not a wall.
+Once the project outgrows a flat plan — past 40 open tasks, 150 tasks in all, or 8 areas —
+`start` and `build` say so once and point at `/ck-code:migrate`. It is a notice, not a wall.
 
 ## Install
 
@@ -519,8 +519,8 @@ Nothing is stranded — install `ck-code` and run this inside the project:
 It turns `_ck-code-lite/tasks/PLAN.md` into epics and stories (proposing a grouping you confirm first,
 seeded by your areas) and splits `_ck-code-lite/docs/ARCHITECTURE.md` and `_ck-code-lite/docs/areas/` into
 `_ck-code/docs/architecture/`. Statuses, acceptance criteria
-and ticked boxes carry over, so finished work stays finished. The lite files are marked
-superseded rather than deleted, the whole conversion lands in one revertable commit, and
+and ticked boxes carry over, so finished work stays finished. The lite files keep every line
+under a superseded banner, the plan's with the full `T-NN → EE-SS` map, the whole conversion lands in one revertable commit, and
 you are offered the `enabledPlugins` swap at the end. There is no path back — decide with
 the table above.
 
