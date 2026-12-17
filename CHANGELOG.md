@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] — 2026-12-17 (LTS)
+
+Long-term-support release: the skills rewritten for current Claude models. No behaviour change.
+
+### Changed
+- **all skills and agents**: each RULES block is one line per rule, pointing to the phase that states it; incident histories became one-clause reasons; and CRITICAL, HARD GATE, STOP and bold-caps emphasis became plain imperatives, which current models follow without over-reacting. Every rule, gate, command, heading, link and output format is unchanged (skills + agents 104.0 → 102.5 KB).
+
 ## [2.5.1] — 2026-12-14
 
 ### Fixed
