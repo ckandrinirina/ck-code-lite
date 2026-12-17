@@ -98,7 +98,7 @@ Screens: <screen> — <purpose> · <screen> — <purpose> · …
 Key flows: <flow> · <flow>
 ```
 
-Then **exactly one `AskUserQuestion`, at most 4 questions**. The first is always
+Then exactly one `AskUserQuestion`, at most 4 questions. The first is always
 **"Is this description right?"** — `Yes` / `Adjust` (with Other for the correction). The rest
 cover only the gaps that change the design and that nothing read in 2.1 answers, picked in
 this order:
@@ -148,7 +148,7 @@ derived from the confirmed description and the 2.1 reads. `mkdir -p docs` first.
 Prefer Figma? `/ck-code-lite:design figma` draws the same brief in a Figma file.
 
 Say plainly that nothing is waiting: the work stops here, and planning can continue while the
-design is made. Then **NEXT**: no `_ck-code-lite/tasks/PLAN.md` → offer via `AskUserQuestion` to plan now
+design is made. Then NEXT: no `_ck-code-lite/tasks/PLAN.md` → offer via `AskUserQuestion` to plan now
 with `/ck-code-lite:start` (**Plan while you design** recommended, **Later**); it reads the
 brief as its requirement. A plan already exists → print `/ck-code-lite:build` as the next step;
 UI tasks will ask for the link once.
@@ -248,21 +248,14 @@ Pack:    _ck-code-lite/docs/replica/<slug>/  (screenshots are git-ignored; REPLI
 
 ## RULES
 
-- **Never capture an app the user did not name, or get around a sign-in or bot block** — and
-  under `Reference only`, never copy its logo, name, imagery or copy
-  ([replicate.md § Copy policy](../../references/replicate.md#copy-policy)).
-- **Never run in a full ck-code project** — Phase 0 hands it to `/ck-code:design ds` or
-  `/ck-code:spec`, once; never bounce a request ck-code just redirected here.
-- **Never call a `DesignSync` write method, or `Artifact` `publish`/`delete`** — pull-only. Never write to a linked Figma file;
-  the only Figma write is a new file the user asked for ([figma.md](../../references/figma.md#rules)).
-- **Never ask for, type or echo a Figma token** — the user saves it ([figma.md § Token setup](../../references/figma.md#token-setup)).
-- **Never ask more than one question round in BRIEF**, never more than 4 questions, and never
-  ask what the project already answers.
-- **Never invent a product decision in the brief** — an open point is a § 9 question.
-- **Never write lorem ipsum or a generic screen into the brief** — real screens, real content.
-- **Never write the hand-back command into the brief** — it is printed, not pasted.
-- **Never fall back to the picker when a user-supplied project cannot be reached** — say which
-  one and stop.
-- **Never `Write` over `_ck-code-lite/docs/ARCHITECTURE.md`** — its `## Design` line is `Edit`ed.
-- **Never commit, branch or create a worktree** — `/ck-code-lite:ship` commits the brief and
-  the cache.
+- Never capture an app the user did not name, or get around a sign-in or bot block; under `Reference only`, never copy its logo, name, imagery or copy ([replicate.md § Copy policy](../../references/replicate.md#copy-policy)).
+- Never run in a full ck-code project — Phase 0 hands it to `/ck-code:design ds` or `/ck-code:spec`, once; never bounce a request ck-code just redirected here.
+- Never call a `DesignSync` write method, or `Artifact` `publish`/`delete` — pull-only. Never write to a linked Figma file; the only Figma write is a new file the user asked for ([figma.md](../../references/figma.md#rules)).
+- Never ask for, type or echo a Figma token — the user saves it ([figma.md § Token setup](../../references/figma.md#token-setup)).
+- In BRIEF, never ask more than one question round or 4 questions, and never ask what the project already answers.
+- Never invent a product decision in the brief — an open point is a § 9 question.
+- Never write lorem ipsum or a generic screen into the brief — real screens, real content.
+- Never write the hand-back command into the brief — it is printed, not pasted.
+- Never fall back to the picker when a user-supplied project cannot be reached — say which one and stop.
+- Never `Write` over `_ck-code-lite/docs/ARCHITECTURE.md` — its `## Design` line is `Edit`ed.
+- Never commit, branch or create a worktree — `/ck-code-lite:ship` commits the brief and the cache.

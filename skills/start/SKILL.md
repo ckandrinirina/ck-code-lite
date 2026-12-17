@@ -71,7 +71,7 @@ Announce the mode in one line, e.g. `Mode: ADOPT — package.json found, no plan
 
 ## PHASE 2: CONTEXT SCAN
 
-Scope depends on the mode. **Hard cap: 5 file reads in this phase.**
+Scope depends on the mode. Hard cap: 5 file reads in this phase.
 
 **NEW** — read the spec file if `$ARGUMENTS` was a path, else `_ck-code-lite/docs/design-brief.md` when it
 exists, plus `_ck-code-lite/docs/design-system/index.md` when linked. Nothing else exists to read.
@@ -83,8 +83,7 @@ git ls-files | head -60
 ```
 
 Then read the manifest, `README.md`, and at most one config file that materially changes
-the picture (`tsconfig.json`, `pyproject.toml`, a framework config). Stop at five reads
-even if curiosity says otherwise — the goal is an accurate `## Stack` and `## Commands`,
+the picture (`tsconfig.json`, `pyproject.toml`, a framework config). Stop at five reads — the goal is an accurate `## Stack` and `## Commands`,
 not a full understanding of the codebase.
 
 **EXTEND** — read `_ck-code-lite/docs/ARCHITECTURE.md` (the core only — an area doc is read when a new
@@ -114,7 +113,7 @@ this context. These lookups do not count toward the five-read cap.
 
 ## PHASE 3: CLARIFY — HARD GATE
 
-**Exactly one `AskUserQuestion` call, at most 4 questions, and only on genuine ambiguity.**
+Exactly one `AskUserQuestion` call, at most 4 questions, and only on genuine ambiguity.
 It happens after the scan (so the questions are informed) and before anything is written.
 
 Ask only where two reasonable readings would produce materially different work. Good
@@ -132,14 +131,13 @@ Never ask:
 - For confirmation of something already stated in `$ARGUMENTS`
 - Preference questions with an obvious default — pick the default and say so
 
-**If nothing is genuinely ambiguous, skip this phase silently.** A ceremonial question
-round is a defect, not diligence — with one exception, below.
+If nothing is genuinely ambiguous, skip this phase silently — with one exception, below.
 
 ### 3.1 Design first — always offered once
 
 When the project has a human-facing visual surface (a web page, an app screen, a desktop UI —
 not a CLI, library, daemon or pure API) and the design state from Phase 1 is `undecided`
-([§ Design state](../../references/design-system.md#design-state)), the round **always**
+([§ Design state](../../references/design-system.md#design-state)), the round always
 includes this question, in every mode, even when nothing else is asked:
 
 ```
@@ -194,7 +192,7 @@ area per run, announced in the report. Never split below the threshold.
 
 ## PHASE 5: WRITE OR EXTEND PLAN
 
-Break the work into tasks that are **S or M only**. A task is one coherent outcome a
+Break the work into tasks that are S or M only. A task is one coherent outcome a
 single build run can finish: a failing test, the code, a QA pass. If a task needs more
 than about eight implementation steps, split it before writing it.
 
@@ -221,7 +219,7 @@ Order tasks so dependencies flow forward, and record them in `needs`. A task tha
 the project or adds a dependency names the version `## Stack` records in its acceptance — e.g.
 `package.json declares react ^19.2` — so QA catches a scaffolder that pinned an older one.
 
-**Order demo-first.** The first task makes the app run — its entry point (the `bin/`
+Order demo-first. The first task makes the app run — its entry point (the `bin/`
 script, the server, the page) is in that task's `files:` — and its user-facing surface (a
 page, a screen, a command) show real-looking output from **fixture data behind one
 adapter module** — no backend yet. Every remaining surface task comes next, each reading
@@ -311,34 +309,16 @@ small project is noise. Never a block — the user decides when to graduate.
 
 ## RULES
 
-- **Never research a technology in the main agent, and never dispatch any other subagent** — one
-  `ck-code-lite:researcher` dispatch (haiku, low effort) answers every idiom question and returns sourced
-  findings; anything else costs more than the five reads it would save, and the clarify round needs
-  this context resident.
-- **Never `Write` over an existing `_ck-code-lite/docs/ARCHITECTURE.md`** — always `Edit` — and never
-  `Read`, `Write` or `Edit` `_ck-code-lite/tasks/PLAN.md`: `ck-lite init|add` are its only writers. This makes
-  every re-run safe.
-- **Never skip the design-first question** (Phase 3.1) for a project with a visual surface and
-  an `undecided` design state, and **never ask it again** once the state is `pending`, `linked`
-  or `declined`.
-- **Never ask what the manifest, README, or an existing architecture doc already answers.**
-- **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.** No epics, no per-task files,
-  no index, no archive. If the project needs that structure, it has outgrown lite — install `ck-code`
-  and run `/ck-code:migrate`, which converts this plan and architecture doc in place.
-- **Never write a task larger than M.** Split it.
-- **Never write an acceptance criterion that is not observably true or false** — a test asserts it when it has logic, the reviewer and the manual test otherwise.
-- **`--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never ends on a red suite or a coverage drop** ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
-- **Never plan a backend task before the surface that exercises it** (Phase 5) — the app
-  runs on fixtures first; each backend task replaces one fixture and is verified through
-  the surface already built, never through a manual API client.
-- **Never write a version or an idiom from memory** — every `## Stack` version comes from the
-  registry and every idiom bullet from context7 or the web (Phase 2.1). Neither reachable → mark
-  the line `· idioms unverified` (or `— unverified` with no registry); a remembered "latest" is
-  how a new project ships a major behind.
-- **Never upgrade an installed dependency in ADOPT mode** — record the gap as a decision; the
-  upgrade is a task the user asks for.
-- **Never invent a command a manifest does not declare** — `(none)` is the correct answer
-  when there is no command.
-- **Never split the core below 150 lines, never rewrite text while moving it to an area doc,
-  and never put an area doc under `_ck-code/docs/architecture/`** — that directory marks a ck-code
-  project.
+- Never research a technology in the main agent, and never dispatch any other subagent — one `ck-code-lite:researcher` dispatch (haiku, low effort) answers every idiom question and returns sourced findings; the clarify round needs this context resident.
+- Never `Write` over an existing `_ck-code-lite/docs/ARCHITECTURE.md` — always `Edit` — and never `Read`, `Write` or `Edit` `_ck-code-lite/tasks/PLAN.md`: `ck-lite init|add` are its only writers. This makes every re-run safe.
+- Never skip the design-first question (Phase 3.1) for a project with a visual surface and an `undecided` design state, and never ask it again once the state is `pending`, `linked` or `declined`.
+- Never ask what the manifest, README, or an existing architecture doc already answers.
+- Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md` — no epics, per-task files, index or archive. A project needing that structure has outgrown lite: install `ck-code` and run `/ck-code:migrate`, which converts this plan and architecture doc in place.
+- Never write a task larger than M — split it.
+- Never write an acceptance criterion that is not observably true or false — a test asserts it when it has logic, the reviewer and the manual test otherwise.
+- `--tests` never edits production code, never removes the only test of a logic behaviour or a regression test, and never ends on a red suite or a coverage drop ([test-trim.md](references/test-trim.md#t2--findings-highest-payoff-first)).
+- Never plan a backend task before the surface that exercises it (Phase 5) — each backend task replaces one fixture and is verified through the surface already built, never through a manual API client.
+- Never write a version or an idiom from memory — every `## Stack` version comes from the registry and every idiom bullet from context7 or the web (Phase 2.1). Neither reachable → mark the line `· idioms unverified` (or `— unverified` with no registry).
+- Never upgrade an installed dependency in ADOPT mode — record the gap as a decision; the upgrade is a task the user asks for.
+- Never invent a command a manifest does not declare — `(none)` is the correct answer when there is no command.
+- Never split the core below 150 lines, never rewrite text while moving it to an area doc, and never put an area doc under `_ck-code/docs/architecture/` — that directory marks a ck-code project.

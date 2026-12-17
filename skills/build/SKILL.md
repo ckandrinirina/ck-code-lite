@@ -9,24 +9,23 @@ allowed-tools: Bash(git status*) Bash(git diff*) Bash(git log*) Bash(git branch*
 # Build — One Task, Test First
 
 Implements a task from `_ck-code-lite/tasks/PLAN.md`: failing test, minimum code, cleanup, background QA,
-manual sign-off, done. Four gates are non-negotiable and appear below in bold:
-**clarify**, **RED**, **QA**, **manual test**.
+manual sign-off, done. Four gates are non-negotiable: **clarify**, **RED**, **QA**, **manual test**.
 
 **Two or more tasks** — two IDs, `--group`, `--waves`, `--auto`, or a batch answer at Phase 1 — run through
 PARALLEL MODE: `Read` [parallel-mode.md](references/parallel-mode.md) and follow it in place of
 Phases 2–7. Every gate above still applies there; under `--auto` the manual test is deferred
 to a checklist in the final report, never dropped.
 
-**A cosmetic `S` task takes the [QUICK ROUTE](#quick-route)** — the same gates, less ceremony.
-**No test run ever opens a window in front of the user**
-([background-tests.md](../../references/background-tests.md)), **and no suite is ever waited on**
+A cosmetic `S` task takes the [QUICK ROUTE](#quick-route) — the same gates, less ceremony.
+No test run ever opens a window in front of the user
+([background-tests.md](../../references/background-tests.md)), and no suite is ever waited on
 ([qa-lane.md](../../references/qa-lane.md)).
 
-**A single task never gets a worktree.** Phases 2–7 run inline, in the checkout this skill was
+A single task never gets a worktree. Phases 2–7 run inline, in the checkout this skill was
 invoked from, on a branch created in place. Isolation is cut only for tasks that run
 concurrently ([worktree-policy.md](../../references/worktree-policy.md)).
 
-**Every plan access goes through `ck-lite`** — never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`
+Every plan access goes through `ck-lite` — never `Read` or `Edit` `_ck-code-lite/tasks/PLAN.md`
 ([plan-format.md](../../references/plan-format.md)). Every test, build and lint run goes
 through `ck-lite-qa` ([tdd-cycle.md](../../references/tdd-cycle.md#running-tests)).
 
@@ -155,7 +154,7 @@ one → `git checkout` it; that is this task's branch.
 | `task/T-MM-*` for another task | this task `needs` T-MM → `git checkout -b task/T-NN-<slug>` here, stacked on it. Otherwise → `git checkout -b task/T-NN-<slug> <trunk>` from the protected branch it grew from (`main`, else `master`, else `develop`) |
 | anything else | stay — the user put the checkout there |
 
-Leaving another task's branch with uncommitted changes would carry its work into this one:
+Leaving another task's branch with uncommitted changes would carry its work over:
 `git status --porcelain` lists anything besides `_ck-code-lite/tasks/PLAN.md` → stop and point at
 `/ck-code-lite:ship T-MM` first.
 
@@ -166,9 +165,9 @@ unchecked code. Silent when there is nothing to commit; relay its line when it c
 
 ### 2.3 Clarify — HARD GATE, only on genuine ambiguity
 
-**At most one `AskUserQuestion`, at most 4 questions**, and only where two readings of the
+At most one `AskUserQuestion`, at most 4 questions, and only where two readings of the
 acceptance criteria would produce materially different code. Unambiguous criteria → no
-question at all; a ceremonial round is a defect.
+question at all.
 
 The one exception is a UI task whose design is **pending** (Phase 2.1). The round then carries:
 
@@ -191,17 +190,17 @@ A URL → invoke `/ck-code-lite:design <url>` via the Skill tool, then continue 
 ck-lite set doing T-05
 ```
 
-**Background tests, before any code.** `ck-lite-headless`. `ck-lite-headless: OK` → nothing.
+Background tests, before any code: `ck-lite-headless`. `ck-lite-headless: OK` → nothing.
 `FOREGROUND` lines → convert each now, without asking, per
 [background-tests.md](../../references/background-tests.md): re-run until it prints OK, run
 the e2e suite once through `ck-lite-qa`, then `ck-lite files T-05 <paths>` and
 `ck-lite note T-05 "e2e moved to the background: <paths>"`. It is not task scope, so it never
 counts toward QUICK's step-up.
 
-**Unfinished checks, same call.** `ck-lite-qa gate --base auto`: `RED` or `UNCHECKED` is work an
+Unfinished checks, same call: `ck-lite-qa gate --base auto`: `RED` or `UNCHECKED` is work an
 earlier session left ([qa-lane.md § The gate](../../references/qa-lane.md#the-gate)).
 
-**Heavy tests.** `ck-lite-heavy detect && ck-lite-heavy list`, same call. `CANDIDATE` lines → declare the
+Heavy tests, same call: `ck-lite-heavy detect && ck-lite-heavy list`. `CANDIDATE` lines → declare the
 suites first. A declared suite never runs in the build: write and mark the spec, and run only the
 file you wrote or edited ([heavy-tests.md](../../references/heavy-tests.md)).
 
@@ -243,7 +242,7 @@ it](../../references/qa-lane.md#start-it)):
 Wait for neither: a review finding is fixed the moment it arrives, and Phase 6 is asked as soon as
 the review passes.
 
-**Iteration cap 3.** On a review `QA: FAIL` or a red run ([§ When it
+Iteration cap 3. On a review `QA: FAIL` or a red run ([§ When it
 ends](../../references/qa-lane.md#when-it-ends)), fix the specific failure, run the own check, and
 start Phase 5 again on the new state. A `lesson:` line under the failure is a fix another project
 already found: try it first. At the third failure, escalate (`AskUserQuestion`):
@@ -253,16 +252,16 @@ already found: try it first. At the third failure, escalate (`AskUserQuestion`):
   when the run is red, then continue
 - `ABORT` — `ck-lite set todo T-05` and stop
 
-Review the diff in this context **only** on the [QUICK ROUTE](#quick-route), or when the
+Review the diff in this context only on the [QUICK ROUTE](#quick-route), or when the
 qa-validator agent type is unregistered, and say so.
 
 ## QUICK ROUTE
 
 For a task whose whole change is cosmetic: a label, copy, a style or token, an icon, a
-constant. It keeps every check that can catch a broken change and drops the ceremony that
-cannot. One task only, never in PARALLEL MODE.
+constant. It keeps every check that can catch a broken change and drops the rest. One task
+only, never in PARALLEL MODE.
 
-**Eligible only when all of these hold**, read from `ck-lite context` (no extra read):
+Eligible only when all of these hold, read from `ck-lite context` (no extra read):
 
 - `size: S`, and every criterion changes a literal or presentational value: text, a label, a
   class, a style, a token, an icon, a constant. None adds behaviour, a branch, state, an API
@@ -272,10 +271,10 @@ cannot. One task only, never in PARALLEL MODE.
 - Not a UI task whose design is pending (2.3 still has to ask about it). A linked design's
   rules still bind a style change.
 
-**Who decides.** `--full` → never QUICK. `--quick` on a task that fails a condition →
+Who decides: `--full` → never QUICK. `--quick` on a task that fails a condition →
 `Route: NORMAL — --quick refused: <condition>`. Otherwise an eligible task takes it unasked.
 
-**What changes — nothing else does:**
+What changes — nothing else does:
 
 - **2.1** — no context-scout dispatch, no stack lookup.
 - **3–4** — when a test asserts the value being changed, edit that test to the new value
@@ -287,7 +286,7 @@ cannot. One task only, never in PARALLEL MODE.
 - **5** — no agent: the same background run, and the diff read here against the criteria.
 - **6** — one or two steps that show the change: the screen, and what it should now read.
 
-**QUICK steps up to NORMAL by itself** the moment the change outgrows it: the diff (`_ck-code-lite/`
+QUICK steps up to NORMAL by itself the moment the change outgrows it: the diff (`_ck-code-lite/`
 and the background conversion excluded) reaches more than 3 files or 40 changed lines, adds a
 file, touches a manifest, lockfile, config or migration, or needs a behaviour test. Say
 `Route: QUICK → NORMAL — <reason>` and finish on the normal path from where you are: full RED
@@ -295,9 +294,9 @@ for the new behaviour, the cleanup pass, and Phase 5 with its reviewer.
 
 ## PHASE 6: MANUAL TEST GATE
 
-QA proves the tests pass, not that the feature is usable. Asked as soon as the review passes,
-while the background run goes on: the user tests while the suite does. Present 2–4 concrete steps derived
-from the criteria, plus one edge case worth poking:
+QA proves the tests pass, not that the feature is usable. Ask as soon as the review passes,
+while the background run goes on. Present 2–4 concrete steps derived from the criteria, plus
+one edge case worth poking:
 
 ```
 ## Try it
@@ -308,12 +307,12 @@ from the criteria, plus one edge case worth poking:
 4. Edge case: submit with an empty password field
 ```
 
-Then **one `AskUserQuestion` carrying both questions** — "Manual test result?" `PASS` /
+Then one `AskUserQuestion` carrying both questions — "Manual test result?" `PASS` /
 `ISSUES`, and "Ship now?" `SHIP` / `SKIP` (used only on `PASS`).
 
 `ISSUES` → `ck-lite note T-05 "<what the user saw>"`, write a regression test that reproduces
 it, confirm it fails, apply the minimum fix, run the own check, then **re-run Phase
-5** — QA is mandatory after every fix. Back to this gate. **Cap 3 cycles**, then escalate with
+5** — QA is mandatory after every fix. Back to this gate. Cap 3 cycles, then escalate with
 Phase 5's three options.
 
 ## PHASE 7: COMPLETE
@@ -330,7 +329,7 @@ It ticks every box in the section and flips the task to `done`, verified. After 
 AS-IS`, use `ck-lite set done T-05` instead: unmet boxes stay unticked, so the plan says what
 was not delivered.
 
-**Sub-sessions.** When this session started any in the desktop app (or a summary says so), run
+Sub-sessions: when this session started any in the desktop app (or a summary says so), run
 `ck-lite-sub guide` and follow it first: it lands their branches here, and archives each
 one once nothing of it can be lost.
 
@@ -338,45 +337,25 @@ Print a short summary: what was built, files changed, tests added, QA verdict. T
 ship answer without asking again — `SHIP` invokes `/ck-code-lite:ship T-NN`, `SKIP` prints
 that command as the next step.
 
-**Tidy**, last, shipped or not: `ck-lite-qa tidy` removes the containers this checkout's tests started,
+Tidy, last, shipped or not: `ck-lite-qa tidy` removes the containers this checkout's tests started,
 stops the compose services they left up (data kept) and frees the background checkout. Its lines go
 in the summary. "A run is still going" → run it when that run's notification arrives.
 
 ## RULES
 
-- **Never end a run without `ck-lite-qa tidy`** (Phase 7; after the last wave in PARALLEL MODE), and
-  never remove a container, volume or image with `docker` by hand — what is not provably the
-  tests' belongs to the user.
-- **Never edit or create an implementation file for a logic criterion before a test run has
-  been observed failing.** No test runner → stop and ask; never assume the exception. A
-  criterion checked by review gets no test — unsure means logic, a bug fix is always logic —
-  and a QUICK value change that no test asserts is noted in the plan.
-- **Never take the QUICK ROUTE on a task that fails one eligibility condition** or in
-  PARALLEL MODE, never stay on it past a step-up condition, and never skip its Phase 5
-  background run or the manual gate — QUICK drops ceremony, never a check.
-- **Never let a test open a window in front of the user** — convert every
-  `ck-lite-headless` hit before task code, never ask whether to, and never write a
-  `ck-headless: allow` marker ([background-tests.md](../../references/background-tests.md)).
-- **Never run a heavy test the task did not write or edit**, and never hand one to QA — `ship` asks
-  once before the push ([heavy-tests.md](../../references/heavy-tests.md)).
-- **Never mark an inline task `done` without a review `QA: PASS` and a green run**, or an explicitly
-  recorded ACCEPT AS-IS.
-- **Never wait on a suite, a build or a lint while there is other work** — start it, move on, act on
-  its notification ([qa-lane.md](../../references/qa-lane.md)).
-- **Never create or enter a git worktree for a single task.** Isolation is only ever cut by
-  the PARALLEL MODE orchestrator, for a wave of ≥ 2.
-- **Never run a test, build or lint command outside `ck-lite-qa`**, and never pipe one into
-  `tail`/`grep` — the log already holds the output; a second run to slice it is pure waste.
-- **Never run the suite or the build in this context** — the background run does, once, scoped by
-  `ck-lite-affected`. The area backstop runs at the wave's merge and at ship.
-- **Never write code beyond the acceptance criteria.** Anything extra is a new task.
-- **Never research a technology in the main agent** (`ck-code-lite:researcher` does), **never look up one `## Stack`
-  already lists, and never install a version from memory** — the bullets are the cache; only a new dependency costs a lookup
-  ([stack-research.md](../../references/stack-research.md)).
-- **Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.**
-- **Never write a literal visual value a linked design defines a token for, and never build a
-  component a cached card covers without reading the card** — the design is the spec.
-- **Never call `DesignSync` or `Artifact` here** except through `/ck-code-lite:design` after the user pasted a
-  URL — UI builds from the committed cache.
-- **Never commit or push here** — that is `/ck-code-lite:ship`. The one exception is the plugin
-  guard pair, which `ck-lite-bootstrap commit` commits alone on the task branch (Phase 2.2).
+- Never end a run without `ck-lite-qa tidy` (Phase 7; after the last wave in PARALLEL MODE), and never remove a container, volume or image with `docker` by hand — what is not provably the tests' belongs to the user.
+- Never edit or create an implementation file for a logic criterion before a test run has been observed failing — Phases 3–4. A criterion checked by review gets no test; unsure means logic, and a bug fix is always logic. A QUICK value change that no test asserts is noted in the plan.
+- Never take the QUICK ROUTE on a task failing an eligibility condition or in PARALLEL MODE, never stay on it past a step-up condition, and never skip its Phase 5 background run or the manual gate.
+- Never let a test open a window in front of the user: convert every `ck-lite-headless` hit before task code, never ask whether to, never write a `ck-headless: allow` marker ([background-tests.md](../../references/background-tests.md)).
+- Never run a heavy test the task did not write or edit, and never hand one to QA — `ship` asks once before the push ([heavy-tests.md](../../references/heavy-tests.md)).
+- Never mark an inline task `done` without a review `QA: PASS` and a green run, or a recorded ACCEPT AS-IS.
+- Never wait on a suite, build or lint while there is other work — start it, move on, act on its notification ([qa-lane.md](../../references/qa-lane.md)).
+- Never create or enter a git worktree for a single task; only the PARALLEL MODE orchestrator cuts isolation, for a wave of ≥ 2.
+- Never run a test, build or lint command outside `ck-lite-qa`, and never pipe one into `tail`/`grep` — the log already holds the output.
+- Never run the suite or the build in this context — the background run does, once, scoped by `ck-lite-affected`; the area backstop runs at the wave's merge and at ship.
+- Never write code beyond the acceptance criteria — anything extra is a new task.
+- Never research a technology in the main agent (`ck-code-lite:researcher` does), never look up one `## Stack` already lists, and never install a version from memory — only a new dependency costs a lookup ([stack-research.md](../../references/stack-research.md)).
+- Never create a file under `_ck-code-lite/tasks/` other than `PLAN.md`.
+- Never write a literal visual value a linked design defines a token for, and never build a component a cached card covers without reading the card — the design is the spec.
+- Never call `DesignSync` or `Artifact` here except through `/ck-code-lite:design` after the user pasted a URL — UI builds from the committed cache.
+- Never commit or push here — that is `/ck-code-lite:ship`. The one exception is the plugin guard pair, which `ck-lite-bootstrap commit` commits alone on the task branch (Phase 2.2).
