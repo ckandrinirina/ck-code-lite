@@ -318,6 +318,7 @@ folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` 
 - **Task board** — a task builder's own task list (RED, GREEN, cleanup, own check) shows on the
   band while it runs: `◈ Build T-03 ▰▰▱▱ 2/4 ▸ Writing the failing test`. The build skill opens
   a task list in the session too, one task per phase, or one per dispatched task in waves.
+  Claude 5 models offer the task tools only with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` in your `settings.json` `env`; without it the board stays empty.
 - **Compaction at the right moment** — the session is compacted between turns, when its detail is
   already in the plan and git, and never under 400K tokens (80 % of `compact_at`):
 

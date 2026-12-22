@@ -207,7 +207,8 @@ file you wrote or edited ([heavy-tests.md](../../references/heavy-tests.md)).
 Then open the session's task list: one `TaskCreate` per phase still ahead — RED, GREEN,
 cleanup, QA, complete (QUICK: change, check) — each with an `activeForm` (`Writing the failing test`). Flip each to
 `in_progress` when it starts and `completed` when it ends (`TaskUpdate`; `TodoWrite` only where
-the session has no `TaskCreate`), never batched to the end.
+the session has no `TaskCreate`), never batched to the end. With neither, the default on Claude 5
+models, skip the list and never search for them.
 
 ## PHASES 3–4: RED, GREEN, CLEANUP
 

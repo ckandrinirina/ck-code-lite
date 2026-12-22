@@ -59,7 +59,7 @@ and say what is missing.
    token file (its Token materialization section) and returns the path under `tokens:`. After
    the own check, run its Design fidelity loop and return each `Design fidelity` line under
    `fidelity:`.
-3. **Cycle.** Open a task list first — one `TaskCreate` each for RED, GREEN, cleanup and the
+3. **Cycle.** Open a task list first, when `TaskCreate` exists (never search for it) — one `TaskCreate` each for RED, GREEN, cleanup and the
    own check, each with an `activeForm` — and flip each with `TaskUpdate` as it starts and
    ends: the session's band shows your list live. `Read` the `tdd-cycle.md` path once and follow it whole: RED, GREEN, cleanup,
    the own check. Every command through `ck-lite-qa run <T-NN> …`. Touched paths go
