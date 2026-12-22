@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] — 2026-12-22
+
+### Fixed
+- **build, task-builder**: on Claude 5 models (Opus/Sonnet 5.6 included) there is no `TaskCreate` or `TodoWrite` unless `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` is set; the build skill, its wave mode and the task builder now skip the task list then, instead of searching for a tool that is not there.
+- **README**: the task board names the `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` setting it needs on Claude 5 models.
+
 ## [2.6.0] — 2026-12-17 (LTS)
 
 Long-term-support release: the skills rewritten for current Claude models. No behaviour change.
