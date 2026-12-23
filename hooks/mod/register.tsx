@@ -15,6 +15,8 @@
 //   Placeholder, Ask   the next command in the empty prompt; what a git or gh command does
 //   cost guard         caps effort at high, gates Fable on the user, cheap default subagent model
 //   look               flat-glyph tool rows and groups, workflow words (look.tsx, theme.ts)
+//   chat title         names the chat after its task or feature (title.ts, chat.ts)
+//   Summary            a button and /lite-summary: what this chat builds, in a panel (summary.tsx)
 //   task board         the builders' own task lists, mirrored into the band
 //
 // Pure rules live in logic.ts. `$` never leaves this file except into the state helpers.
@@ -25,6 +27,10 @@ import type { EngineInterface, Register } from "claude-code";
 import type { LiteBand, LiteBoard } from "../../types";
 import { registerUpdateCheck, startUpdateCheck } from "./update";
 import { askNote } from "./ask";
+import { ckLite, isLiteProject, projectRoot } from "./project";
+import { pressSummary, registerSummary } from "./summary";
+import type { SummaryConfig } from "./summary";
+import { registerTitle } from "./title";
 import {
   armIdle,
   compactIfDue,
@@ -46,7 +52,6 @@ import {
   COMPACT_KEEP,
   celebration,
   countsLine,
-  isLiteLayout,
   isRoutable,
   isWaveRunOver,
   nextCommand,
@@ -95,6 +100,7 @@ let tasks: OpenTask[] = [];
 let progress: Progress | undefined;
 let isRefreshing = false;
 let themeOn = true;
+let titlesOn = true;
 let isLiteHere = false;
 let lookRoot = "";
 let quietTimer: { cancel: () => void } | undefined;
@@ -112,64 +118,6 @@ const compaction: CompactConfig = {
   },
 };
 
-// Kept word for word in both plugins' mods. The project is the nearest folder, from the
-// session's cwd up, holding _ck-code-lite/, _ck-code/ or a pre-folder plan (tasks/PLAN.md,
-// tasks/VERSION.md, tasks/<plan>/epics) — never past the repository's top (.git) — so a shell
-// cd into a subfolder keeps the band, the routing and the guards. A bare tasks/ or docs/ is
-// not a marker: a monorepo sub-package with its own docs/ would otherwise hide the real root.
-async function holdsProject($: EngineInterface, dir: string): Promise<boolean> {
-  if (
-    (await $.fs.exists(`${dir}/_ck-code-lite/tasks/PLAN.md`)) ||
-    (await $.fs.exists(`${dir}/_ck-code/tasks/VERSION.md`)) ||
-    (await $.fs.exists(`${dir}/_ck-code-lite`)) ||
-    (await $.fs.exists(`${dir}/_ck-code`)) ||
-    (await $.fs.exists(`${dir}/tasks/PLAN.md`)) ||
-    (await $.fs.exists(`${dir}/tasks/VERSION.md`))
-  )
-    return true;
-  if (!(await $.fs.exists(`${dir}/tasks`))) return false;
-  try {
-    for (const entry of await $.fs.list(`${dir}/tasks`)) {
-      if (entry.kind === "dir" && (await $.fs.exists(`${dir}/tasks/${entry.name}/epics`)))
-        return true;
-    }
-  } catch {
-    // an unreadable tasks/ is no marker
-  }
-  return false;
-}
-
-async function projectRoot($: EngineInterface): Promise<string> {
-  const cwd = await $.session.cwd();
-  for (let dir = cwd; ;) {
-    if (await holdsProject($, dir)) return dir;
-    const up = dir.replace(/\/[^/]+$/, "");
-    if ((await $.fs.exists(`${dir}/.git`)) || up === dir || up === "")
-      return cwd;
-    dir = up;
-  }
-}
-
-// The lite-project rule (logic.ts isLiteLayout) on the four markers at the project's root;
-// a full ck-code project's own plugin owns the prompt. Each marker is its current path or the
-// pre-folder one (references/layout.md), so a project not yet moved keeps its owner.
-async function isLiteProject($: EngineInterface): Promise<boolean> {
-  const root = await projectRoot($);
-  const either = async (now: string, before: string) =>
-    (await $.fs.exists(`${root}/${now}`)) || (await $.fs.exists(`${root}/${before}`));
-  return isLiteLayout({
-    stamp: await either("_ck-code/tasks/VERSION.md", "tasks/VERSION.md"),
-    plan: await either("_ck-code-lite/tasks/PLAN.md", "tasks/PLAN.md"),
-    // Only ck-code's own feature docs count: a plain docs/architecture (ADRs, arc42) is any
-    // repository's, and tasks/VERSION.md above already catches a pre-folder ck-code project.
-    architectureDir: await $.fs.exists(`${root}/_ck-code/docs/architecture`),
-    // A root docs/ARCHITECTURE.md is any repository's; beside a pre-folder lite plan the plan
-    // above already decides, and a pre-v8 ck-code project (tasks/*/epics, docs/architecture)
-    // keeps it for ck-code. So only the folder's own doc counts here.
-    architectureDoc: await $.fs.exists(`${root}/_ck-code-lite/docs/ARCHITECTURE.md`),
-  });
-}
-
 // The guard's question: is this _ck-code-lite/tasks/PLAN.md inside a lite project — its own, or a builder
 // worktree's copy under .claude/worktrees/? A relative path is the session cwd's, as the tool
 // reads it.
@@ -179,12 +127,7 @@ async function isLitePlan($: EngineInterface, path: string): Promise<boolean> {
   return abs.startsWith(`${await projectRoot($)}/`);
 }
 
-async function ckLite($: EngineInterface, args: readonly string[]) {
-  return $.process.run([`${$.plugin.root}/bin/ck-lite`, ...args], {
-    cwd: await projectRoot($),
-    timeoutMs: 30_000,
-  });
-}
+const summary: SummaryConfig = { pane: "lite-summary", command: "lite-summary" };
 
 async function liteCommand(
   $: EngineInterface,
@@ -388,12 +331,16 @@ export const register: Register = (on, options) => {
   costGuardOn = options.cost_guard !== false;
   themeOn = options.theme !== false;
   updateOn = options.update_check !== false;
+  titlesOn = options.chat_titles !== false;
   registerUpdateCheck(on);
 
   registerLook(on, {
     isOurs: () => themeOn && isLiteHere,
     root: () => lookRoot,
   });
+
+  registerTitle(on, { plugin: "ck-code-lite", isOn: () => titlesOn });
+  registerSummary(on, summary);
 
   on("session.start", async ($, e, next) => {
     await startUpdateCheck($, updateOn);
@@ -412,6 +359,12 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: "lite-check",
       description: "Validate _ck-code-lite/tasks/PLAN.md (ck-lite check), with no model turn",
+      immediate: true,
+    });
+    await $.command.register({
+      name: "lite-summary",
+      description: "What this chat builds: criteria, steps and files, in a panel",
+      argumentHint: "[T-NN…]",
       immediate: true,
     });
     await $.command.register({
@@ -670,9 +623,14 @@ export const register: Register = (on, options) => {
       const lines = [
         ...(data.current
           ? [
-              <Text key="current" dimColor wrap="truncate-end">
-                ▸ ck-lite · {data.current} · {score}
-              </Text>,
+              <Box key="current" gap={1}>
+                <Text dimColor wrap="truncate-end">
+                  ▸ ck-lite · {data.current} · {score}
+                </Text>
+                {e.surface !== "terminal" && (
+                  <Button key="summary" label="Summary" onPress={() => pressSummary($, summary)} />
+                )}
+              </Box>,
             ]
           : []),
         ...boardRows(e.props.maxRows - (data.current ? 1 : 0)),
@@ -701,6 +659,15 @@ export const register: Register = (on, options) => {
         <Text dimColor wrap="truncate-end">
           {isComplete ? "★ all done" : data.counts}
         </Text>
+        {!isComplete && (
+          <Button
+            key="summary"
+            label="Summary"
+            hotkey="s"
+            plain={keys}
+            onPress={() => pressSummary($, summary)}
+          />
+        )}
       </Box>
     );
     // Folded: the action row has had its seconds; the progress line and the board stay.
