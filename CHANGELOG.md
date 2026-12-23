@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] — 2026-12-23
+
+### Added
+- **chat names**: a chat is named after its task or feature, in the desktop sidebar and the terminal — `T-05 · Export as CSV`, `Feature · Export csv`, `Plan · …` — instead of a guess from its first words. No tokens; a name you typed is kept. A bare `/ck-code-lite:build` is named once its task is in progress. The `chat_titles` setting turns it off.
+- **Summary panel**: a **Summary** button on the band, and `/lite-summary [T-NN…]`, show what the chat builds (acceptance criteria, steps, files, notes) in a panel, read from the plan with no model turn. Where no panel can open, the command prints it.
+
 ## [2.6.1] — 2026-12-22
 
 ### Fixed
