@@ -342,6 +342,12 @@ folder up holding `_ck-code-lite/`, `_ck-code/`, `tasks/` or `docs/`, so a `cd` 
   finishes (`Build run finished — 5/8 tasks done`), needs you (a failed QA, a held task) or stops
   on an API error. Once per run; Desktop drops it if you are back within 5 s. The `notify` setting
   turns it off.
+- **Chat names** — the chat is named after what it works on, in the Desktop sidebar and the terminal:
+  `T-05 · Export as CSV`, `Feature · Export csv`, `Plan · …`. A bare `build` is named once its task is
+  in progress, and a name you typed is kept. No tokens. The `chat_titles` setting turns it off.
+- **Summary panel** — **Summary** on the band, or `/lite-summary [T-NN…]`, opens what this chat builds:
+  status, acceptance criteria, steps, files and notes. Esc or **Close** leaves it; with no panel to
+  open, the command prints it.
 - **Commands with no model turn** — `/lite-status` (`ck-lite open`), `/lite-waves [T-NN…]`
   (the wave plan) and `/lite-check` (validates the plan) print at once, even mid-turn.
 - **The plan is written only through `ck-lite`** — a `Write` or `Edit` of `_ck-code-lite/tasks/PLAN.md` is
