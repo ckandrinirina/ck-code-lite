@@ -273,7 +273,7 @@ fresh grad; ck-lite init Big >/dev/null
 lacks "graduation: silent on a small plan" "graduation:" "$(ck-lite stats; ck-lite open)"
 { i=1; while [ $i -le 150 ]; do task "T-$(printf %02d $i)" "Step $i" S — "src/s$i.js"; i=$((i + 1)); done; } | ck-lite add >/dev/null
 i=1; ids=""; while [ $i -le 130 ]; do ids="$ids T-$(printf %02d $i)"; i=$((i + 1)); done
-ck-lite set done $ids >/dev/null
+ck-lite set "done" $ids >/dev/null
 out="$(ck-lite open)"
 has "graduation: a large total fires with few tasks open" "graduation: 150 tasks in all —" "$out"
 lacks "graduation: open tasks under 40 are not named" "open tasks," "$out"
